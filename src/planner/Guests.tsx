@@ -63,7 +63,7 @@ export function Guests({ plan }: { plan: Plan }) {
           <div className="tiles" role="group" aria-label="Show only">
             {(Object.keys(FILTERS) as Filter[]).map((f) => (
               <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(filter === f ? null : f)}>
-                <strong>{rows.filter((r) => r.status === f).length}</strong> {FILTERS[f]}
+                <strong>{f === 'coming' ? coming : rows.filter((r) => r.status === f).length}</strong> {FILTERS[f]}
               </button>
             ))}
           </div>
