@@ -151,7 +151,7 @@ export const Settings = z.object({
   id: z.literal('main'),
   rsvpBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).default(EVENT.rsvpBy),
   headcount: z.number().int().min(1).max(500).default(60),
-  budget: money.default(3000),
+  budget: money.default(1000),
   capacity: z.number().int().min(1).max(1000).default(150),
   capacityConfirmed: z.boolean().default(false),
   hallWidth: z.number().min(15).max(200).default(40),

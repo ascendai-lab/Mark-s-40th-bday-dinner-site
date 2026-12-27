@@ -27,6 +27,14 @@ describe('the event', () => {
 });
 
 describe('the starting plan', () => {
+  it('starts at the $1,000 budget, split the way the host asked', () => {
+    const budget = COLLECTIONS.settings.parse({ id: 'main' }).budget;
+    const of = (...kinds: string[]) => spending(STARTER.shopping.filter((i) => kinds.includes(i.kind))).expected;
+    expect(budget).toBe(1000);
+    expect(spending(STARTER.shopping).expected).toBe(budget);
+    expect(of('Rentals')).toBe(200);
+    expect(of('Food', 'Drinks')).toBe(300);
+  });
   it('passes its own rules and has no crowded tables', () => {
     for (const [name, items] of Object.entries(STARTER)) {
       for (const item of items) COLLECTIONS[name as keyof typeof STARTER].parse(item);
