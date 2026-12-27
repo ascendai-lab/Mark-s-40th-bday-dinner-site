@@ -2,12 +2,11 @@ import './invite.css';
 import './confetti.ts';
 import { MAPS_URL, formatDay } from '../../shared/event.ts';
 import { normalizePhone } from '../../shared/phone.ts';
-import { $, firstName, loadEvent, loadSaved, store, type Saved } from './reply.ts';
+import { $, loadEvent, loadSaved, store, type Saved } from './reply.ts';
 
 const form = $<HTMLFormElement>('reply-form');
 const errorBox = $('error');
 const send = $<HTMLButtonElement>('send');
-const thanks = $('thanks');
 
 document.querySelectorAll<HTMLAnchorElement>('.directions').forEach((a) => (a.href = MAPS_URL));
 
@@ -41,19 +40,9 @@ function fail(message: string, focus?: string): void {
   }
 }
 
-/** Someone who already answered sees that instead of an empty form. */
-function showThanks(reply: Saved): void {
-  $('reply-title').textContent = reply.attending ? 'Thank you' : 'You’ll be missed';
-  $('reply-by').hidden = true;
-  $('thanks-body').textContent = reply.attending
-    ? `I have your reply, ${firstName(reply.name)}. You said you are coming${reply.guestName && ` with ${reply.guestName}`}.`
-    : `Thank you for letting me know, ${firstName(reply.name)}. If your plans change before replies close, you can change your answer here.`;
-  $('countdown-link').hidden = !reply.attending;
-  form.hidden = true;
-  thanks.hidden = false;
-}
-
+/** Empty for everyone, unless a guest came from the countdown page to change their reply. */
 function showForm(reply: Saved | null): void {
+  form.reset();
   if (reply) {
     for (const key of ['name', 'phone', 'guestName', 'dietary', 'message'] as const) {
       field(key).value = reply[key];
@@ -61,20 +50,13 @@ function showForm(reply: Saved | null): void {
     pick('attending', reply.attending ? 'yes' : 'no');
     pick('seats', reply.guestName ? '2' : '1');
   }
-  $('reply-title').textContent = 'Will you be there?';
-  $('reply-by').hidden = false;
-  thanks.hidden = true;
-  form.hidden = false;
+  errorBox.hidden = true;
   send.disabled = false;
   send.textContent = 'Send my reply';
   showFields();
 }
 
 form.addEventListener('change', showFields);
-$('change').addEventListener('click', () => {
-  showForm(loadSaved());
-  field('name').focus();
-});
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -130,26 +112,26 @@ const watcher = new IntersectionObserver((entries) => {
     if (isIntersecting) inView.add(target);
     else inView.delete(target);
   }
-  $('bar').hidden = inView.size > 0 || $('hero-button').hidden || !thanks.hidden;
+  $('bar').hidden = inView.size > 0 || $('hero-button').hidden;
 });
 watcher.observe($('hero-button'));
 watcher.observe($('reply'));
 
-function start(): void {
-  const saved = loadSaved();
-  if (saved && location.hash !== '#change') return showThanks(saved);
-  showForm(saved);
-  if (location.hash === '#change') {
-    history.replaceState(null, '', location.pathname);
-    const toForm = () => $('reply').scrollIntoView({ behavior: 'instant' });
-    toForm();
-    // The text above gets shorter once its fonts are in.
-    void document.fonts.ready.then(toForm);
-  }
+if (location.hash === '#change') {
+  showForm(loadSaved());
+  history.replaceState(null, '', location.pathname);
+  const toForm = () => $('reply').scrollIntoView({ behavior: 'instant' });
+  toForm();
+  // The text above gets shorter once its fonts are in.
+  void document.fonts.ready.then(toForm);
+} else {
+  showForm(null);
 }
-start();
-// The back button can bring this page back exactly as it was left, in the middle of sending.
-window.addEventListener('pageshow', (e) => e.persisted && start());
+// The back button can bring this page back with the reply that was just sent still filled in.
+window.addEventListener('pageshow', (e) => {
+  const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  if (e.persisted || visit?.type === 'back_forward') showForm(null);
+});
 
 loadEvent().then((info) => {
   if (!info) return;
@@ -161,16 +143,11 @@ loadEvent().then((info) => {
     $('man').classList.add('uploaded');
   }
   if (!info.open) {
-    const saved = loadSaved();
     form.hidden = true;
-    $('change').hidden = true;
     $('hero-button').hidden = true;
     $('bar').hidden = true;
-    if (saved && !saved.attending) $('thanks-body').textContent = `Thank you for letting me know, ${firstName(saved.name)}.`;
-    if (thanks.hidden) {
-      $('reply-title').textContent = 'Replies have closed';
-      $('reply-by').textContent = `The last day to reply was ${formatDay(info.rsvpBy)}. If you already replied, you are all set. If not, please text me directly.`;
-    }
+    $('reply-title').textContent = 'Replies have closed';
+    $('reply-by').textContent = `The last day to reply was ${formatDay(info.rsvpBy)}. If you already replied, you are all set. If not, please text me directly.`;
   }
 }, () => {
   // The invitation is complete without this. The form reports its own errors.
