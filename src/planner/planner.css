@@ -308,10 +308,32 @@ dialog::backdrop { background: rgb(6 32 22 / 0.65); }
   nav > .wide-only > a { padding: 0 1.5rem; }
   nav .signed-in { display: block; margin-top: 0.75rem; padding: 0 1.5rem; color: inherit; }
   nav .quiet { padding-left: 0; color: inherit; }
-  .app > main { padding: 1.5rem 3rem 5rem; }
-  .hero { margin-inline: 0; }
+  .app > main { width: 100%; max-width: 92rem; margin-inline: auto; padding: 1.5rem clamp(2rem, 3.5vw, 4rem) 5rem; }
+  .page-head { margin-inline: 0; padding-inline: 0; }
+  h1 { font-size: 3.5rem; }
+  .panes:has(> aside:not(:empty)) { display: grid; grid-template-columns: 1fr clamp(19rem, 30%, 26rem); gap: 2.5rem; align-items: start; margin-top: 0.5rem; }
+  .panes > aside { grid-area: 1 / 2; }
+  .panes > div { grid-area: 1 / 1; }
+  .panes > * > :first-child, .panes > div > .tiles + input { margin-top: 0; }
+  .panes .budget, .panes .headcount { padding: 1.1rem 1.2rem; background: var(--white); }
+  .panes .budget + .headcount { margin-top: 0; border-top: 1px solid var(--line); }
+  .panes .budget .figures dd { font-size: 1.5rem; }
+  .two { columns: 2; column-gap: 2.5rem; }
+  .two > li { break-inside: avoid; }
+  .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; }
+  .settings > .group:nth-child(2) { grid-area: 1 / 2 / span 2; }
+  .hero h1 { font-size: 4.5rem; }
+  .hero p { font-size: 1.25rem; }
+  .hero { margin-inline: 0; padding: 2rem 2.5rem 1.6rem; }
+  .hero-count { margin-inline: -3.5rem; padding-inline: 3.5rem; font-size: 2rem; }
+  .hero-count strong { font-size: 4.2rem; }
+  .hero-count span { font-size: 1.25rem; }
   .toasts { left: auto; width: 24rem; }
   .split { grid-template-columns: 1fr 1fr; gap: 2.5rem; }
+}
+
+@media (min-width: 84rem) {
+  .split { grid-template-columns: 1fr 1fr 0.9fr; }
 }
 
 @media (hover: hover) {
@@ -330,7 +352,7 @@ dialog::backdrop { background: rgb(6 32 22 / 0.65); }
 
 @media print {
   nav, .page-head, .page-note, .toasts, .callout, .no-print { display: none !important; }
-  .app { display: block; }
+  .app, .panes { display: block !important; }
   body { background: #fff; }
   .tables { grid-template-columns: repeat(3, 1fr); }
   .tables li { break-inside: avoid; }

@@ -43,12 +43,16 @@ export function Guests({ plan }: { plan: Plan }) {
         note={`${plural(coming, 'person is', 'people are')} coming, counting the guests they bring.`}
       />
 
+      <div className="panes">
       {review.length > 0 && (
-        <section className="callout">
-          <h2>Needs your OK</h2>
-          <ul>{review.map((r) => <Review key={r.id} reply={r} decide={decide} />)}</ul>
-        </section>
+        <aside>
+          <section className="callout">
+            <h2>Needs your OK</h2>
+            <ul>{review.map((r) => <Review key={r.id} reply={r} decide={decide} />)}</ul>
+          </section>
+        </aside>
       )}
+      <div>
 
       {rows.length === 0 ? (
         <div className="nothing">
@@ -98,6 +102,8 @@ export function Guests({ plan }: { plan: Plan }) {
       <div className="toolbar">
         <button type="button" className="button plain" onClick={() => setPasting(true)}>Paste a list</button>
         {rows.length > 0 && <button type="button" className="button plain" onClick={download}>Download a spreadsheet</button>}
+      </div>
+      </div>
       </div>
 
       {editing && <GuestSheet plan={plan} row={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}

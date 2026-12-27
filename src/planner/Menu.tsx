@@ -17,6 +17,8 @@ export function Menu({ plan }: { plan: Plan }) {
         title="Menu" add="Add a dish" onAdd={() => setEditing('new')}
         note={`${decided} of ${plural(menu.length, 'dish', 'dishes')} decided. Tick a dish once you are sure of it.`}
       />
+      <div className="panes">
+      <aside>
       <section className="callout">
         <h2>Allergies and food needs</h2>
         {needs.length === 0
@@ -24,6 +26,8 @@ export function Menu({ plan }: { plan: Plan }) {
           : <ul>{needs.map((r) => <li key={r.id}><strong>{r.name}{r.guestName && ` and ${r.guestName}`}:</strong> {r.dietary}</li>)}</ul>}
       </section>
       <Headcount plan={plan} />
+      </aside>
+      <div>
       {COURSES.map((course) => {
         const items = menu.filter((m) => m.course === course);
         return items.length > 0 && (
@@ -46,6 +50,8 @@ export function Menu({ plan }: { plan: Plan }) {
           </section>
         );
       })}
+      </div>
+      </div>
       {editing && <DishSheet dish={editing === 'new' ? null : editing} plan={plan} onClose={() => setEditing(null)} />}
     </>
   );

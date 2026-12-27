@@ -30,6 +30,8 @@ export function Seating({ plan }: { plan: Plan }) {
         title="Seating" add="Add a table" onAdd={() => setEditing('new')}
         note={`${plural(chairs, 'seat')} at ${plural(tables.length, 'table')}. ${plural(people.length, 'person is', 'people are')} coming.`}
       />
+      <div className="panes">
+      <aside className="no-print">
       {chairs > settings.capacity && (
         <p className="callout">That is more seats than the {settings.capacity} the hall allows.</p>
       )}
@@ -48,6 +50,8 @@ export function Seating({ plan }: { plan: Plan }) {
           <p className="hint">Couples stay together, and the head table is left for you to fill.</p>
         </section>
       )}
+      </aside>
+      <div>
       <ul className="tables">
         {tables.map((t) => {
           const here = people.filter((p) => at.get(p.id) === t.id);
@@ -65,6 +69,8 @@ export function Seating({ plan }: { plan: Plan }) {
       {seats.length > 0 && (
         <button type="button" className="button plain no-print" onClick={() => window.print()}>Print the seating chart</button>
       )}
+      </div>
+      </div>
       {editing && (
         <TableSheet
           table={editing === 'new' ? null : editing} plan={plan}

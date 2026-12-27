@@ -15,7 +15,7 @@ export function Day({ plan }: { plan: Plan }) {
   return (
     <>
       <PageHead title="The day" note={`${EVENT.dateLong}, hour by hour.`} add="Add a time" onAdd={() => setEditing('new')} />
-      <ul className="group">
+      <ul className="group two">
         {items.map((t) => <Row key={t.id} lead={clock(t.time)} title={t.title} note={t.owner} onOpen={() => setEditing(t)} />)}
       </ul>
       {items.length === 0 && <p className="nothing">Nothing is planned for the day yet.</p>}

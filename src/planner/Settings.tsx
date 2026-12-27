@@ -23,6 +23,7 @@ export function Settings({ plan }: { plan: Plan }) {
   return (
     <>
       <PageHead title="Settings" />
+      <div className="settings">
       <section className="group">
         <h2>Dinner details</h2>
         <dl className="facts">
@@ -35,6 +36,7 @@ export function Settings({ plan }: { plan: Plan }) {
       </section>
       {me.role === 'owner' && <People />}
       <Photo plan={plan} />
+      </div>
       {changing && <DetailsSheet plan={plan} onClose={() => setChanging(false)} />}
     </>
   );

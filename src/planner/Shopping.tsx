@@ -20,8 +20,12 @@ export function Shopping({ plan }: { plan: Plan }) {
   return (
     <>
       <PageHead title="Shopping" add="Add an item" onAdd={() => setEditing('new')} />
-      <Budget plan={plan} />
-      <Headcount plan={plan} />
+      <div className="panes">
+      <aside>
+        <Budget plan={plan} />
+        <Headcount plan={plan} />
+      </aside>
+      <div>
       <Tabs label="Show" tabs={{ buy: `To buy ${shopping.length - got.length}`, got: `Got it ${got.length}` }} open={view} onPick={setView} />
       {SHOPPING_KINDS.map((kind) => {
         const items = shown.filter((i) => i.kind === kind);
@@ -48,6 +52,8 @@ export function Shopping({ plan }: { plan: Plan }) {
         );
       })}
       {shown.length === 0 && <p className="nothing">{view === 'buy' ? 'You have everything on the list.' : 'Nothing is bought yet.'}</p>}
+      </div>
+      </div>
       {editing && <ItemSheet item={editing === 'new' ? null : editing} plan={plan} onClose={() => setEditing(null)} />}
     </>
   );

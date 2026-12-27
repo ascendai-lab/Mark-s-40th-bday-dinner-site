@@ -72,7 +72,7 @@ export function Todo({ plan }: { plan: Plan }) {
       {groups.map(([name, items]) => items.length > 0 && (
         <section key={name} className="group">
           {name && <h2>{name}</h2>}
-          <ul>{items.map((t) => <TaskRow key={t.id} task={t} plan={plan} onOpen={() => setEditing(t)} />)}</ul>
+          <ul className="two">{items.map((t) => <TaskRow key={t.id} task={t} plan={plan} onOpen={() => setEditing(t)} />)}</ul>
         </section>
       ))}
       {(view === 'open' ? open : done).length === 0 && (

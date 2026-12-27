@@ -287,6 +287,91 @@ noscript { display: block; padding: 1.25rem; }
   .more h2 { font-size: clamp(1.9rem, 3vw, 2.9rem); }
   .bar { display: none; }
 }
+@media (min-width: 47.5rem) and (max-width: 59.99rem) {
+  .reply { padding-inline: 4vw; }
+  .reply > :not(.confetti, .balloons) { max-width: none; }
+  .reply h2 { max-width: 6em; }
+  .side { right: calc(4vw + 24 * var(--u)); }
+}
+
+/*
+ * Computers and tablets held sideways get their own poster: words on the left, the photo inside a big 40 on the right.
+ * --p is its unit. It is 100 wide and 57 tall, and leaves room for the moving strip below it.
+ */
+@media (min-width: 60rem) {
+  :root {
+    --p: min(1vw, (100svh - 3.2rem) / 57);
+    --page: min(92vw, max(62rem, 92 * var(--p)), 112rem);
+    --big: clamp(4rem, 0.0665 * var(--page), 6.5rem);
+    --edge: calc(50vw - var(--page) / 2);
+  }
+  .details { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0 5rem; align-items: center; padding: 5rem var(--edge) 6rem; }
+  .welcome, .more { max-width: none; margin: 0; padding: 0; }
+  .welcome h2 { font-size: var(--big); }
+  .welcome p { max-width: 38ch; font-size: clamp(1.6rem, 2vw, 2.1rem); }
+  .hello { --u: min(8px, 0.006 * var(--page)); right: calc(24 * var(--u)); top: -1rem; }
+  .more { grid-template-columns: none; gap: 2.5rem; }
+  .more > div { padding-top: 1.4rem; border-top: 5px solid var(--gold); }
+  .more h2 { font-size: clamp(2.3rem, 3vw, 3.4rem); }
+  .more p { font-size: 1.5rem; }
+
+  .reply { display: grid; grid-template-columns: 1fr 1.1fr; gap: 0 5rem; align-items: start; padding: 10rem var(--edge) 6rem; }
+  .reply > :not(.confetti, .balloons) { width: 100%; max-width: none; margin: 0; }
+  .reply h2 { font-size: var(--big); }
+  .reply-head p { font-size: 1.5rem; }
+  .side { --u: min(8px, 0.006 * var(--page)); left: calc(var(--edge) + 4.7 * var(--big)); right: auto; top: 7.5rem; }
+  .reply:has(form[hidden]) { grid-template-columns: 1fr; }
+  .reply:has(form[hidden]) .reply-head p { max-width: 40ch; }
+
+  .after { --w: 40rem; padding: 5.5rem calc(50vw - min(46vw, 33rem)) 4rem; }
+  .after header p { margin-top: 2.6rem; }
+  .after #evening { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto) 1fr; gap: 0 5rem; }
+  .after #evening > * { grid-column: 1; }
+  .after #evening > .after-link { justify-self: start; }
+  .after #evening > .ticket { grid-column: 2; grid-row: 1 / -1; align-self: start; margin: -10rem 0 0; }
+  .countdown strong { font-size: min(6.4rem, 7.2vw); }
+}
+
+@media (min-width: 60rem) and (min-aspect-ratio: 11/10) and (min-height: 32rem) {
+  .poster { --u: var(--p); height: calc(57 * var(--u)); background: radial-gradient(45% 75% at 75% 50%, var(--glow), transparent); }
+  .poster .tilt, .turning { rotate: -4deg; }
+  .hi, h1 span { transform-origin: 0 50%; }
+  .hi { left: 4%; top: calc(3.6 * var(--u)); font-size: calc(3.2 * var(--u)); }
+  .top-stripe { top: calc(6 * var(--u)); height: calc(12 * var(--u)); }
+  .mark, .birthday, .dinner { left: 4%; font-size: calc(10.7 * var(--u)); }
+  .mark { top: calc(7 * var(--u)); }
+  .birthday { top: calc(17.4 * var(--u)); }
+  .dinner { top: calc(27.8 * var(--u)); }
+  .games { left: calc(33.5 * var(--u)); top: calc(30.6 * var(--u)); padding: calc(0.7 * var(--u)) calc(1.4 * var(--u)) calc(0.9 * var(--u)); font-size: calc(2.5 * var(--u)); }
+
+  .man { z-index: 1; left: calc(60.3 * var(--u)); width: calc(33 * var(--u)); height: calc(45.5 * var(--u)); }
+  .info { display: contents; }
+  .age { position: absolute; left: calc(50.5 * var(--u)); top: calc(5 * var(--u)); display: block; }
+  .turning { position: absolute; left: calc(-3 * var(--u)); top: calc(-1.4 * var(--u)); margin: 0; font-size: calc(4 * var(--u)); }
+  .forty { gap: calc(8.6 * var(--u)); }
+  .forty img, .forty img:first-child { height: calc(25 * var(--u)); margin: 0; }
+  .when { position: absolute; left: 4%; top: calc(40 * var(--u)); margin: 0; text-align: left; font-size: calc(2.5 * var(--u)); line-height: 1.2; }
+  .sheet .button { left: calc(27 * var(--u)); right: auto; top: calc(40.6 * var(--u)); bottom: auto; min-height: calc(5 * var(--u)); padding-inline: calc(2.8 * var(--u)); font-size: calc(2.6 * var(--u)); }
+  .address {
+    left: -150vw;
+    right: calc(38 * var(--u));
+    bottom: calc(1.2 * var(--u));
+    padding: calc(0.7 * var(--u)) 0 calc(0.9 * var(--u)) calc(150vw + 4 * var(--u));
+    rotate: -4deg;
+    transform-origin: calc(150vw + 4 * var(--u)) 50%;
+    font-size: calc(2.1 * var(--u));
+  }
+  .address p { width: auto; text-align: left; }
+  .man.uploaded { left: calc(63 * var(--u)); top: calc(14 * var(--u)); width: calc(24 * var(--u)); height: calc(34 * var(--u)); border-width: calc(0.8 * var(--u)); }
+
+  .balloons.left { display: none; }
+  .balloons.top span:nth-child(1) { left: calc(38 * var(--u)); top: calc(8.5 * var(--u)); width: calc(6 * var(--u)); }
+  .balloons.top span:nth-child(2) { left: calc(33 * var(--u)); top: calc(-1 * var(--u)); width: calc(6.5 * var(--u)); }
+  .balloons.top span:nth-child(3) { left: calc(39 * var(--u)); top: calc(-0.5 * var(--u)); width: calc(8 * var(--u)); }
+  .balloons.right span:nth-child(1) { left: calc(97 * var(--u)); top: calc(41 * var(--u)); width: calc(7 * var(--u)); }
+  .balloons.right span:nth-child(2) { left: calc(92 * var(--u)); top: calc(31 * var(--u)); width: calc(9 * var(--u)); }
+  .balloons.right span:nth-child(3) { left: calc(99.5 * var(--u)); top: calc(30 * var(--u)); width: calc(6.5 * var(--u)); }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .man img { animation: step-in 1s cubic-bezier(0.2, 0.9, 0.2, 1); }
