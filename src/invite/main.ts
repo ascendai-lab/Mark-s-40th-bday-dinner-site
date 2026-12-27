@@ -176,7 +176,6 @@ async function loadEvent(): Promise<void> {
   if (!res.ok) return;
   const info = (await res.json()) as { rsvpBy: string; open: boolean; hasPhoto: boolean };
   $('reply-by').textContent = `Please reply by ${formatDay(info.rsvpBy)}.`;
-  $('hero-button').textContent = `RSVP by ${formatDay(info.rsvpBy)}`;
   if (info.hasPhoto) {
     const portrait = $<HTMLImageElement>('portrait');
     portrait.alt = 'Mark';
