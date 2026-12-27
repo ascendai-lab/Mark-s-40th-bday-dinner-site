@@ -1,5 +1,3 @@
-@import '@fontsource-variable/libre-caslon-condensed/wght.css';
-@import '@fontsource-variable/libre-caslon-condensed/wght-italic.css';
 @import '@fontsource-variable/hanken-grotesk/wght.css';
 
 :root {
@@ -18,7 +16,7 @@
   --alert-soft: #f6ddd2;
   --good: #1d6b48;
 
-  --display: 'Libre Caslon Condensed Variable', 'Big Caslon', Georgia, serif;
+  --display: 'Hanken Grotesk Variable', 'Avenir Next', 'Segoe UI', sans-serif;
   --body: 'Hanken Grotesk Variable', 'Avenir Next', 'Segoe UI', sans-serif;
 
   --radius: 4px;

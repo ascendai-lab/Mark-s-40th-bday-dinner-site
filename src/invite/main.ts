@@ -1,8 +1,6 @@
-import '../tokens.css';
 import './invite.css';
 import { MAPS_URL, formatDay } from '../../shared/event.ts';
 import { normalizePhone } from '../../shared/phone.ts';
-import { lightCandles } from './candles.ts';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const SAVED = 'mark40.reply';
@@ -22,7 +20,6 @@ const errorBox = $('error');
 const send = $<HTMLButtonElement>('send');
 const thanks = $('thanks');
 
-lightCandles($('candles'));
 document.querySelectorAll<HTMLAnchorElement>('.directions').forEach((a) => (a.href = MAPS_URL));
 
 function loadSaved(): Saved | null {
@@ -83,7 +80,6 @@ function showThanks(reply: Saved, focus: boolean): void {
   $('ticket-seats').textContent = reply.guestName ? '2' : '1';
   form.hidden = true;
   thanks.hidden = false;
-  $('candles').classList.toggle('bright', reply.attending);
   if (focus) {
     thanks.focus({ preventScroll: true });
     $('reply').scrollIntoView({ block: 'start' });
@@ -180,11 +176,12 @@ async function loadEvent(): Promise<void> {
   if (!res.ok) return;
   const info = (await res.json()) as { rsvpBy: string; open: boolean; hasPhoto: boolean };
   $('reply-by').textContent = `Please reply by ${formatDay(info.rsvpBy)}.`;
+  $('hero-button').textContent = `RSVP by ${formatDay(info.rsvpBy)}`;
   if (info.hasPhoto) {
     const portrait = $<HTMLImageElement>('portrait');
     portrait.alt = 'Mark';
     portrait.src = '/api/photo';
-    portrait.classList.add('uploaded');
+    $('man').classList.add('uploaded');
   }
   if (!info.open) {
     form.hidden = true;

@@ -3,70 +3,65 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Mark is turning forty</title>
-    <meta name="description" content="Join Mark for a birthday dinner on Saturday, February 27, 2027 at 5:00 PM in Vineland, New Jersey." />
+    <title>Mark's birthday dinner</title>
+    <meta name="description" content="Join Mark for a birthday dinner on Saturday, February 27, 2027 at 5:00 PM in Vineland, New Jersey. Dinner, music, games and prizes." />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#0a241c" />
+    <meta name="theme-color" content="#0b0b0d" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Mark is turning forty" />
-    <meta property="og:description" content="Birthday dinner, Saturday, February 27 at 5:00 PM. Please reply by January 27." />
+    <meta property="og:title" content="You're invited to Mark's birthday dinner" />
+    <meta property="og:description" content="Mark is turning 40. Saturday, February 27 at 5:00 PM. Please reply by January 27." />
     <meta property="og:image" content="%SITE_URL%/preview.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Mark is turning forty, over a row of forty lit candles" />
+    <meta property="og:image:alt" content="Mark's Birthday Dinner in bold type beside a photo of Mark" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <script type="module" src="/src/invite/main.ts"></script>
   </head>
   <body>
     <main>
-      <header class="hero">
-        <div class="stand">
-          <p class="numeral" aria-hidden="true">40</p>
-          <img class="portrait" id="portrait" src="/mark.webp" width="1140" height="1482" fetchpriority="high" alt="Mark, smiling, in a light blue jacket and white shirt" />
+      <header class="poster">
+        <div class="sheet">
+          <p class="hi tilt">You’re invited to</p>
+          <div class="stripe top-stripe tilt"></div>
+          <h1><span class="mark tilt">Mark’s</span> <span class="birthday tilt">Birthday</span> <span class="dinner tilt">Dinner</span></h1>
+          <p class="games tilt">Games + prizes</p>
+          <i class="burst white"></i>
+          <div class="man" id="man"><img id="portrait" src="/mark.webp" width="1100" height="1650" fetchpriority="high" alt="Mark, smiling, in a light blue jacket and white shirt" /></div>
+          <i class="burst red"></i>
+          <div class="info">
+            <p class="turning">Turning<br />40</p>
+            <p class="when">Saturday, February 27<br />5:00 PM</p>
+          </div>
+          <div class="stripe address"><p>Vineland Fire Department Station 3<br />185 West Forest Grove Road, Vineland</p></div>
+          <a class="button" href="#reply" id="hero-button">RSVP by January 27</a>
         </div>
-        <div class="hero-words">
-          <h1>Mark is turning forty</h1>
-          <p class="invite-line">Please join me for a birthday dinner on Saturday, February 27, 2027 at five o’clock.</p>
-          <a class="button" href="#reply" id="hero-button">RSVP</a>
-        </div>
-        <div class="candles" id="candles" aria-hidden="true"></div>
       </header>
+      <div class="ticker" aria-hidden="true"><div><span>Dinner and music</span><span>Games and prizes</span><span>Formal attire</span><span>Dinner and music</span><span>Games and prizes</span><span>Formal attire</span><span>Dinner and music</span><span>Games and prizes</span><span>Formal attire</span><span>Dinner and music</span><span>Games and prizes</span><span>Formal attire</span></div></div>
 
-      <section class="details" aria-labelledby="details-title">
-        <h2 id="details-title">The evening</h2>
-        <dl>
+      <section class="details" aria-label="The evening">
+        <ul class="rows">
+          <li>Dinner and music</li>
+          <li>Games and prizes</li>
+          <li>Formal attire</li>
+          <li>You and one guest</li>
+        </ul>
+        <div class="more">
           <div>
-            <dt>When</dt>
-            <dd>
-              <strong>Saturday, February 27, 2027</strong>
-              <span>5:00 in the evening</span>
-              <a href="/dinner.ics">Add to my calendar</a>
-            </dd>
+            <h2>Come ready to play</h2>
+            <p>There will be games, and the winners take home prizes.</p>
           </div>
           <div>
-            <dt>Where</dt>
-            <dd>
-              <strong>Vineland Fire Department, Station 3</strong>
-              <span>185 West Forest Grove Road<br />Vineland, New Jersey 08360</span>
-              <a class="directions" target="_blank" rel="noreferrer">Get directions</a>
-            </dd>
+            <h2>Saturday, February 27, 2027</h2>
+            <p>5:00 PM</p>
+            <a href="/dinner.ics">Add to my calendar</a>
           </div>
           <div>
-            <dt>Dress</dt>
-            <dd>
-              <strong>Formal attire</strong>
-              <span>Suits, dresses, and your best shoes.</span>
-            </dd>
+            <h2>Vineland Fire Department Station 3</h2>
+            <p>185 West Forest Grove Road<br />Vineland, New Jersey 08360</p>
+            <a class="directions" target="_blank" rel="noreferrer">Get directions</a>
           </div>
-          <div>
-            <dt>Your invitation</dt>
-            <dd>
-              <strong>You and one guest</strong>
-              <span>Please send me both names so I can save your seats.</span>
-            </dd>
-          </div>
-        </dl>
+        </div>
       </section>
 
       <section class="reply" id="reply" aria-labelledby="reply-title">
@@ -130,7 +125,7 @@
               <div><dt>Date</dt><dd>Saturday, February 27</dd></div>
               <div><dt>Time</dt><dd>5:00 PM</dd></div>
               <div><dt>Seats</dt><dd id="ticket-seats"></dd></div>
-              <div><dt>Place</dt><dd>Vineland Fire Department, Station 3</dd></div>
+              <div><dt>Place</dt><dd>Vineland Fire Department Station 3</dd></div>
             </dl>
             <div class="ticket-links">
               <a href="/dinner.ics">Add to my calendar</a>
