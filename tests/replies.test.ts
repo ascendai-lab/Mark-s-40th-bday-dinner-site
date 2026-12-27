@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { normalizePhone } from '../shared/phone.ts';
-import { RsvpInput, type Guest, type Rsvp } from '../shared/schema.ts';
+import { countReplies, RsvpInput, type Guest, type Rsvp } from '../shared/schema.ts';
 import { applyReply, confirmInvited, decide, MAX_REPLIES } from '../netlify/lib/replies.ts';
 
 const guest: Guest = { id: 'guest1', name: 'Ann Lee', phone: '8565550101', group: '', notes: '', invitedAt: '' };
@@ -27,6 +27,19 @@ describe('replies', () => {
     const first = applyReply([], [guest], input(), '', stamp(1)) as Rsvp[];
     const next = reply(applyReply(first, [guest], input({ attending: false }), 'hash1', stamp(2)));
     expect(next).toMatchObject({ id: 'reply1', attending: false, guestName: '', editHash: 'hash2' });
+  });
+
+  it('keeps a maybe apart from a yes and a no, and lets it become a yes', () => {
+    const first = applyReply([], [guest], input({ attending: false, maybe: true }), '', stamp(1)) as Rsvp[];
+    expect(first[0]).toMatchObject({ attending: false, maybe: true, guestName: '', status: 'confirmed' });
+    expect(countReplies(first)).toMatchObject({ coming: 0, maybe: 1, notComing: 0 });
+    const next = applyReply(first, [guest], input(), 'hash1', stamp(2)) as Rsvp[];
+    expect(countReplies(next)).toMatchObject({ coming: 2, maybe: 0, notComing: 0 });
+  });
+
+  it('still reads a no that was saved before there was a maybe', () => {
+    const { maybe: _, ...old } = reply(applyReply([], [guest], input({ attending: false }), '', stamp(1)));
+    expect(countReplies([old])).toMatchObject({ coming: 0, maybe: 0, notComing: 1 });
   });
 
   it('does not let anyone else overwrite a reply', () => {

@@ -13,11 +13,12 @@ export function Overview({ plan }: { plan: Plan }) {
   const { rsvps, tasks, settings } = plan.state;
   const [editing, setEditing] = useState<Task | null>(null);
   const toGo = daysUntil(EVENT.startsAt.slice(0, 10), localDate(new Date()));
-  const { coming, notComing, toReview } = countReplies(rsvps);
+  const { coming, maybe, notComing, toReview } = countReplies(rsvps);
   const rows = guestRows(plan.state);
   const waiting = rows.filter((r) => r.status === 'waiting').length;
   const unsent = rows.filter((r) => r.status === 'not-invited').length;
   const counts = [
+    maybe > 0 && `${plural(maybe, 'person', 'people')} said maybe`,
     waiting > 0 && `${plural(waiting, 'person has', 'people have')} not replied`,
     unsent > 0 && `${plural(unsent, 'person is', 'people are')} still to be invited`,
     notComing > 0 && `${plural(notComing, 'person', 'people')} can’t come`,
@@ -41,7 +42,7 @@ export function Overview({ plan }: { plan: Plan }) {
           {plural(toReview, 'reply needs', 'replies need')} your OK. <a href="#guests">Review now</a>
         </p>
       )}
-      <Room coming={coming} open={waiting + unsent} capacity={settings.capacity} />
+      <Room coming={coming} open={maybe + waiting + unsent} capacity={settings.capacity} />
 
       <div className="split">
         <section>
@@ -82,7 +83,7 @@ function Room({ coming, open, capacity }: { coming: number; open: number; capaci
   if (most <= capacity) return null;
   return (
     <p className="callout">
-      Keep an eye on the count. If everyone who has not replied says yes and brings a guest, that makes {most} people.
+      Keep an eye on the count. If everyone who is unsure or has not replied says yes and brings a guest, that makes {most} people.
       The hall holds {capacity}.
     </p>
   );

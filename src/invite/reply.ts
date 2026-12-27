@@ -4,6 +4,7 @@ export interface Saved {
   name: string;
   phone: string;
   attending: boolean;
+  maybe?: boolean;
   guestName: string;
   dietary: string;
   message: string;

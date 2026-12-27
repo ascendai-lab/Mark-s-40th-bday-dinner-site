@@ -12,6 +12,7 @@ export const MAX_REPLIES = 400;
 const answerFrom = (i: RsvpInput): Answer => ({
   name: i.name,
   attending: i.attending,
+  maybe: i.maybe && !i.attending,
   guestName: i.attending ? i.guestName : '',
   dietary: i.attending ? i.dietary : '',
   message: i.message,

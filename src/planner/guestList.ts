@@ -1,3 +1,4 @@
+import { answerOf } from '../../shared/answer.ts';
 import { EVENT, formatDay } from '../../shared/event.ts';
 import { formatPhone, normalizePhone } from '../../shared/phone.ts';
 import type { Guest, PlanState, Rsvp } from '../../shared/schema.ts';
@@ -8,8 +9,10 @@ export interface Row {
   phone: string;
   guest?: Guest;
   rsvp?: Rsvp;
-  status: 'coming' | 'not-coming' | 'waiting' | 'not-invited';
+  status: 'coming' | 'maybe' | 'not-coming' | 'waiting' | 'not-invited';
 }
+
+const REPLIED = { yes: 'coming', maybe: 'maybe', no: 'not-coming' } as const;
 
 /** The guest list joined with replies, plus approved replies from people not on the list. */
 export function guestRows({ guests, rsvps }: Pick<PlanState, 'guests' | 'rsvps'>): Row[] {
@@ -21,14 +24,14 @@ export function guestRows({ guests, rsvps }: Pick<PlanState, 'guests' | 'rsvps'>
     if (rsvp) used.add(rsvp.id);
     return {
       id: guest.id, name: guest.name, phone: guest.phone, guest, rsvp,
-      status: rsvp ? (rsvp.attending ? 'coming' : 'not-coming') : guest.invitedAt ? 'waiting' : 'not-invited',
+      status: rsvp ? REPLIED[answerOf(rsvp)] : guest.invitedAt ? 'waiting' : 'not-invited',
     };
   });
   const extra = confirmed
     .filter((r) => !used.has(r.id))
     .map((r): Row => ({
       id: r.id, name: r.name, phone: r.phone, rsvp: r,
-      status: r.attending ? 'coming' : 'not-coming',
+      status: REPLIED[answerOf(r)],
     }));
   return [...rows, ...extra].sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -59,6 +62,9 @@ export function inviteText(row: Row, fromHost: boolean, rsvpBy: string, link: st
   if (row.status === 'waiting') {
     return `Hi ${first}, just checking that you saw the invitation to ${fromHost ? 'my' : `${EVENT.host}’s`} birthday dinner. Please reply by ${formatDay(rsvpBy)} so we can save your seat: ${link}`;
   }
+  if (row.status === 'maybe') {
+    return `Hi ${first}, you said maybe to ${fromHost ? 'my' : `${EVENT.host}’s`} birthday dinner. Can you let us know for sure by ${formatDay(rsvpBy)} so we can save your seat? ${link}`;
+  }
   return fromHost
     ? `Hi ${first}, I’m turning 40 and I’d love for you to join me for a birthday dinner on Saturday, February 27 at 5 PM. The details and RSVP are here: ${link}`
     : `Hi ${first}, ${EVENT.host} is turning 40 and we’d love for you to join us for a birthday dinner on Saturday, February 27 at 5 PM. The details and RSVP are here: ${link}`;
@@ -71,11 +77,11 @@ export const smsLink = (phone: string, text: string) =>
   `sms:${dialNumber(phone)}?&body=${encodeURIComponent(text)}`;
 
 /** Reads after a name and "is", such as "Ann is coming with Bo". */
-export const says = (a: { attending: boolean; guestName: string }) =>
-  a.attending ? `coming${a.guestName ? ` with ${a.guestName}` : ' alone'}` : 'not coming';
+export const says = (a: { attending: boolean; maybe?: boolean; guestName: string }) =>
+  ({ yes: `coming${a.guestName ? ` with ${a.guestName}` : ' alone'}`, maybe: 'a maybe', no: 'not coming' })[answerOf(a)];
 
 const STATUS_WORDS: Record<Row['status'], string> = {
-  coming: 'Coming', 'not-coming': 'Not coming', waiting: 'No reply yet', 'not-invited': 'Not invited yet',
+  coming: 'Coming', maybe: 'Maybe', 'not-coming': 'Not coming', waiting: 'No reply yet', 'not-invited': 'Not invited yet',
 };
 
 export function toCsv(rows: Row[]): string {

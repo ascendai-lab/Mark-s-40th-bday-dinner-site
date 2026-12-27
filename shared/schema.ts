@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { answerOf } from './answer.ts';
 import { EVENT } from './event.ts';
 import { normalizePhone } from './phone.ts';
 
@@ -27,6 +28,7 @@ export const RsvpInput = z.object({
   phone,
   name: z.string().trim().min(2, 'Please enter your first and last name.').max(80),
   attending: z.boolean(),
+  maybe: z.boolean().default(false),
   guestName: text(80),
   dietary: text(300),
   message: text(500),
@@ -40,6 +42,7 @@ export type RsvpInput = z.infer<typeof RsvpInput>;
 export const Answer = z.object({
   name: z.string(),
   attending: z.boolean(),
+  maybe: z.boolean().optional(),
   guestName: z.string(),
   dietary: z.string(),
   message: z.string(),
@@ -73,6 +76,7 @@ export const HostRsvp = z.object({
   phone: phoneOrNone,
   name: z.string().trim().min(1, 'Add a name.').max(80),
   attending: z.boolean(),
+  maybe: z.boolean().default(false),
   guestName: text(80),
   dietary: text(300),
   message: text(500),
@@ -237,6 +241,7 @@ export function peopleComing(rsvps: Rsvp[]): Person[] {
 
 export interface Headcount {
   coming: number;
+  maybe: number;
   notComing: number;
   toReview: number;
 }
@@ -244,7 +249,8 @@ export interface Headcount {
 export function countReplies(rsvps: Rsvp[]): Headcount {
   return {
     coming: peopleComing(rsvps).length,
-    notComing: rsvps.filter((r) => r.status === 'confirmed' && !r.attending).length,
+    maybe: rsvps.filter((r) => r.status === 'confirmed' && answerOf(r) === 'maybe').length,
+    notComing: rsvps.filter((r) => r.status === 'confirmed' && answerOf(r) === 'no').length,
     toReview: rsvps.filter((r) => r.status === 'pending' || r.proposed).length,
   };
 }

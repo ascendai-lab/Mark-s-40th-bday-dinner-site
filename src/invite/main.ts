@@ -1,5 +1,6 @@
 import './invite.css';
 import './confetti.ts';
+import { answerOf, type AnswerKind } from '../../shared/answer.ts';
 import { MAPS_URL, formatDay } from '../../shared/event.ts';
 import { normalizePhone } from '../../shared/phone.ts';
 import { $, loadEvent, loadSaved, store, type Saved } from './reply.ts';
@@ -11,7 +12,7 @@ const send = $<HTMLButtonElement>('send');
 document.querySelectorAll<HTMLAnchorElement>('.directions').forEach((a) => (a.href = MAPS_URL));
 
 const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
-const choice = () => new FormData(form).get('attending') as 'yes' | 'no' | null;
+const choice = () => new FormData(form).get('attending') as AnswerKind | null;
 
 const seats = () => new FormData(form).get('seats') as '1' | '2';
 const pick = (name: string, value: string) => {
@@ -23,6 +24,7 @@ function showFields(): void {
   const coming = choice() === 'yes';
   $('rest').hidden = choice() === null;
   $('coming').hidden = !coming;
+  $('maybe-note').hidden = choice() !== 'maybe';
   $('guest-field').hidden = !coming || seats() === '1';
   $('dietary-field').hidden = !coming;
 }
@@ -47,7 +49,7 @@ function showForm(reply: Saved | null): void {
     for (const key of ['name', 'phone', 'guestName', 'dietary', 'message'] as const) {
       field(key).value = reply[key];
     }
-    pick('attending', reply.attending ? 'yes' : 'no');
+    pick('attending', answerOf(reply));
     pick('seats', reply.guestName ? '2' : '1');
   }
   errorBox.hidden = true;
@@ -78,6 +80,7 @@ form.addEventListener('submit', async (event) => {
     name,
     phone,
     attending: coming,
+    maybe: attending === 'maybe',
     guestName: withGuest ? guestName : '',
     dietary: coming ? field('dietary').value.trim() : '',
     message: field('message').value.trim(),
@@ -136,6 +139,7 @@ window.addEventListener('pageshow', (e) => {
 loadEvent().then((info) => {
   if (!info) return;
   $('reply-by').textContent = `Please reply by ${formatDay(info.rsvpBy)}.`;
+  $('maybe-by').textContent = formatDay(info.rsvpBy);
   if (info.hasPhoto) {
     const portrait = $<HTMLImageElement>('portrait');
     portrait.alt = 'Mark';

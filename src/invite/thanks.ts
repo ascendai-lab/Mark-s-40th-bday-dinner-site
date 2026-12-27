@@ -1,18 +1,26 @@
 import './invite.css';
 import './confetti.ts';
-import { EVENT, GOOGLE_CALENDAR_URL, localDate, MAPS_URL, timeLeft } from '../../shared/event.ts';
+import { answerOf } from '../../shared/answer.ts';
+import { EVENT, formatDay, GOOGLE_CALENDAR_URL, localDate, MAPS_URL, timeLeft } from '../../shared/event.ts';
 import { $, firstName, loadEvent, loadSaved } from './reply.ts';
 
 $<HTMLAnchorElement>('google').href = GOOGLE_CALENDAR_URL;
 $<HTMLAnchorElement>('directions').href = MAPS_URL;
 
 const saved = loadSaved();
-// The form adds #yes or #no in case this browser refuses to store the reply. It is taken off
+// The form adds #yes, #maybe or #no in case this browser refuses to store the reply. It is taken off
 // again so that a copied link does not thank somebody who has not answered.
-const answer = saved ? (saved.attending ? 'yes' : 'no') : location.hash.slice(1);
+const answer = saved ? answerOf(saved) : location.hash.slice(1);
 history.replaceState(null, '', location.pathname);
 
-if (answer === 'yes' || answer === 'no') {
+const maybeText = (day: string) => `I have you down as a maybe. Please let me know for sure by ${day}, so I can save your seat.`;
+
+if (answer === 'maybe') {
+  $('body').textContent = maybeText(formatDay(EVENT.rsvpBy));
+  $('rsvp').textContent = 'Update my RSVP';
+  $<HTMLAnchorElement>('rsvp').href = '/#change';
+  $('change').hidden = true;
+} else if (answer === 'yes' || answer === 'no') {
   const coming = answer === 'yes';
   $('body').textContent = coming
     ? 'I have your reply, and I will text you if I have any questions. I look forward to seeing you there!'
@@ -59,10 +67,15 @@ function tick(): void {
 tick();
 
 loadEvent().then((info) => {
-  if (!info || info.open) return;
+  if (!info) return;
+  if (info.open) {
+    if (answer === 'maybe') $('body').textContent = maybeText(formatDay(info.rsvpBy));
+    return;
+  }
   $('change').hidden = true;
   $('rsvp').hidden = true;
   if (answer === 'no') $('body').textContent = 'Thank you for letting me know. You will be missed.';
+  if (answer === 'maybe') $('body').textContent = 'Replies have closed, and I have you down as a maybe. Please text me directly to let me know.';
   if (!answer) $('body').textContent = 'Replies have closed. If you already replied, you are all set. If not, please text me directly.';
 }, () => {
   // The invitation says so too if replies have closed.

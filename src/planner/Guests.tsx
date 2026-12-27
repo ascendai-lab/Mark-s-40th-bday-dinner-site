@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { answerOf } from '../../shared/answer.ts';
 import { formatPhone } from '../../shared/phone.ts';
 import { countReplies, type Guest, type Rsvp } from '../../shared/schema.ts';
 import { call, merge, newId, type Plan } from './api.ts';
@@ -6,7 +7,7 @@ import { dialNumber, guestRows, inviteText, parseGuests, says, smsLink, toCsv, t
 import { EditSheet, Field, PageHead, plural, Row, Sheet, textIn } from './ui.tsx';
 
 const FILTERS = {
-  coming: 'Coming', waiting: 'No reply', 'not-invited': 'Not invited', 'not-coming': 'Can’t come',
+  coming: 'Coming', maybe: 'Maybe', waiting: 'No reply', 'not-invited': 'Not invited', 'not-coming': 'Can’t come',
 } as const;
 type Filter = keyof typeof FILTERS;
 
@@ -74,18 +75,18 @@ export function Guests({ plan }: { plan: Plan }) {
                 title={r.name}
                 note={<Status row={r} />}
                 onOpen={() => setEditing(r)}
-                action={r.guest && r.phone && !r.rsvp && (
+                action={r.guest && r.phone && (!r.rsvp || r.status === 'maybe') && (
                   <a
-                    className={r.status === 'waiting' ? 'button small plain' : 'button small'}
+                    className={r.status === 'not-invited' ? 'button small' : 'button small plain'}
                     href={smsLink(r.phone, inviteText(r, me.role === 'owner', settings.rsvpBy, `${location.origin}/`))}
-                    aria-label={`${r.status === 'waiting' ? 'Remind' : 'Invite'} ${r.name} by text`}
+                    aria-label={`${r.status === 'not-invited' ? 'Invite' : 'Remind'} ${r.name} by text`}
                     onClick={() => {
-                      if (r.guest!.invitedAt) return;
+                      if (r.status !== 'not-invited') return;
                       // Saving turns this link into the reminder, so let the phone open the invitation first.
                       setTimeout(() => void plan.save('guests', [{ ...r.guest!, invitedAt: new Date().toISOString() }]));
                     }}
                   >
-                    {r.status === 'waiting' ? 'Remind' : 'Invite'}
+                    {r.status === 'not-invited' ? 'Invite' : 'Remind'}
                   </a>
                 )}
               />
@@ -116,7 +117,7 @@ function Status({ row: { status, rsvp, phone } }: { row: GuestRow }) {
   }
   return (
     <>
-      <span className={rsvp.attending ? 'good' : ''}>{rsvp.attending ? 'Coming' : 'Can’t come'}</span>
+      <span className={rsvp.attending ? 'good' : ''}>{ANSWERS[answerOf(rsvp)]}</span>
       {rsvp.guestName && ` with ${rsvp.guestName}`}
       {rsvp.dietary && `. Food: ${rsvp.dietary}`}
       {rsvp.message && <q>{rsvp.message}</q>}
@@ -155,11 +156,11 @@ function Review({ reply: r, decide }: { reply: Rsvp; decide: (id: string, d: str
   );
 }
 
-const ANSWERS = { none: 'No reply', yes: 'Coming', no: 'Can’t come' } as const;
+const ANSWERS = { none: 'No reply', yes: 'Coming', maybe: 'Maybe', no: 'Can’t come' } as const;
 
 function GuestSheet({ plan, row, onClose }: { plan: Plan; row: GuestRow | null; onClose: () => void }) {
   const { guest: old, rsvp: reply } = row ?? {};
-  const [answer, setAnswer] = useState<keyof typeof ANSWERS>(reply ? (reply.attending ? 'yes' : 'no') : 'none');
+  const [answer, setAnswer] = useState<keyof typeof ANSWERS>(reply ? answerOf(reply) : 'none');
   // Someone who replied without being on the list has no guest record to hold these.
   const listed = !row || !!old;
 
@@ -174,17 +175,20 @@ function GuestSheet({ plan, row, onClose }: { plan: Plan; row: GuestRow | null; 
     if (answer !== 'none') {
       const coming = answer === 'yes';
       const next = {
-        name: guest.name, phone: guest.phone, attending: coming,
+        name: guest.name, phone: guest.phone, attending: coming, maybe: answer === 'maybe',
         guestName: coming ? textIn(d, 'guestName') : '',
         dietary: coming ? textIn(d, 'dietary') : '',
       };
       const opened = reply && {
-        name: row!.name, phone: formatPhone(row!.phone), attending: reply.attending, guestName: reply.guestName, dietary: reply.dietary,
+        name: row!.name, phone: formatPhone(row!.phone), attending: reply.attending, maybe: answerOf(reply) === 'maybe', guestName: reply.guestName, dietary: reply.dietary,
       };
       // The guest may have sent a new reply while this was open. It stays unless the reply was edited here.
       if (!opened || (Object.keys(next) as (keyof typeof next)[]).some((k) => next[k] !== opened[k])) {
         const now = plan.state.rsvps.find((r) => r.id === reply?.id);
-        await call('plan/rsvps', 'PUT', { id: guest.id, message: '', ...merge(opened, next, now), ...(reply && { id: reply.id }) });
+        const merged = merge<typeof next>(opened, next, now && { ...now, maybe: answerOf(now) === 'maybe' });
+        // Two fields hold the answer, so an answer changed here is saved whole.
+        if (reply && answer !== answerOf(reply)) Object.assign(merged, { attending: next.attending, maybe: next.maybe });
+        await call('plan/rsvps', 'PUT', { id: guest.id, message: '', ...merged, ...(reply && { id: reply.id }) });
       }
     } else if (reply) {
       await call('plan/rsvps', 'POST', { id: reply.id, decision: 'delete' });

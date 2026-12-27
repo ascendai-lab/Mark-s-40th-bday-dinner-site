@@ -92,13 +92,15 @@
         </div>
 
         <form id="reply-form" novalidate>
-          <fieldset class="choice">
+          <fieldset class="choice answers">
             <legend class="visually-hidden">Will you be there?</legend>
             <label><input type="radio" name="attending" value="yes" /><span>Yes, I’ll be there</span></label>
+            <label><input type="radio" name="attending" value="maybe" /><span>Maybe</span></label>
             <label><input type="radio" name="attending" value="no" /><span>I can’t make it</span></label>
           </fieldset>
 
           <div id="rest" hidden>
+          <p class="maybe-note" id="maybe-note" hidden>That’s okay. Please come back and let me know for sure by <span id="maybe-by">January 27</span>.</p>
           <fieldset class="seats" id="coming">
             <legend>How many seats?</legend>
             <div class="choice">
