@@ -34,7 +34,7 @@ a { color: inherit; text-underline-offset: 0.25em; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
-h1, h2, h3, .turning, .rows, .ticker, .button, .choice span, .ticket-names {
+h1, h2, h3, .turning, .ticker, .button, .choice span, .ticket-names {
   font-family: var(--loud);
   font-weight: 400;
   text-transform: uppercase;
@@ -156,22 +156,12 @@ h1 span { position: absolute; white-space: nowrap; line-height: 1; }
 .ticker span { padding-right: 2.75rem; font-size: 1.5rem; line-height: 1.2; }
 
 .details { overflow: clip; padding: 3rem 0 4.5rem; }
-.welcome { position: relative; max-width: 90rem; margin: auto; padding: 0 1.4rem 4rem; }
+.welcome { position: relative; max-width: 90rem; margin: auto; padding: 0 1.4rem 3.25rem; }
 .welcome h2 { color: var(--gold); max-width: 16ch; font-size: clamp(2.8rem, 13vw, 5.25rem); line-height: 1.05; text-wrap: balance; }
 .welcome p { max-width: 36ch; margin-top: 1rem; font-size: clamp(1.5rem, 2.2vw, 1.9rem); line-height: 1.32; text-wrap: pretty; }
-.welcome p:last-child { font-weight: 700; }
-.hello { --u: min(1vw, 7px); right: calc(26 * var(--u)); top: calc(-7 * var(--u)); }
-.rows li {
-  margin: 0 -5vw;
-  padding: 0.09em 11vw 0.11em;
-  rotate: -3deg;
-  font-size: min(9.7vw, 138px);
-  line-height: 1.12;
-  white-space: nowrap;
-}
-.rows li:nth-child(2) { background: var(--gold); color: var(--green); }
-.rows li:nth-child(4) { background: var(--cream); color: var(--green); }
-.more { display: grid; gap: 2.75rem; padding: 3.5rem 1.4rem 0; max-width: 90rem; margin: auto; }
+.welcome p:last-child { font-weight: 700; text-wrap: balance; }
+.hello { --u: min(1vw, 7px); right: calc(26 * var(--u)); top: max(-1.7rem, -7 * var(--u)); }
+.more { display: grid; gap: 2.75rem; padding: 0 1.4rem; max-width: 90rem; margin: auto; }
 .more h2 { font-size: clamp(2.1rem, 9vw, 3rem); line-height: 1.08; text-wrap: balance; }
 .more p { margin-top: 0.4rem; max-width: 34ch; font-size: 1.35rem; }
 .more a { display: inline-block; padding: 0.7rem 0; color: var(--gold); font-weight: 700; }
