@@ -135,6 +135,10 @@ h1 span { position: absolute; white-space: nowrap; line-height: 1; }
 .ticker span { padding-right: 2.75rem; font-size: 1.5rem; line-height: 1.2; }
 
 .details { overflow: clip; padding: 3rem 0 4.5rem; }
+.welcome { max-width: 90rem; margin: auto; padding: 0 1.4rem 4rem; }
+.welcome h2 { max-width: 14ch; font-size: clamp(2.8rem, 13vw, 5.25rem); line-height: 1.05; text-wrap: balance; }
+.welcome p { max-width: 36ch; margin-top: 1rem; font-size: clamp(1.5rem, 2.2vw, 1.9rem); line-height: 1.32; text-wrap: pretty; }
+.welcome p:last-child { font-weight: 700; }
 .rows li {
   margin: 0 -5vw;
   padding: 0.09em 11vw 0.11em;
@@ -234,6 +238,7 @@ noscript { display: block; padding: 1.25rem; }
 @media (min-width: 47.5rem) {
   .poster { --u: max(3.2px, min(0.7vw, 0.558svh)); }
   .more { grid-template-columns: repeat(3, 1fr); padding-inline: 4vw; }
+  .welcome { padding-inline: 4vw; }
   .more h2 { font-size: clamp(1.9rem, 3vw, 2.9rem); }
   .bar { display: none; }
 }
