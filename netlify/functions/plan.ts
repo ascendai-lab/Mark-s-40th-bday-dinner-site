@@ -95,7 +95,7 @@ function rejectSharedPhones(guests: Guest[]): void {
 
 const Decide = z.object({
   id: ID,
-  decision: z.enum(['confirm', 'decline', 'accept-change', 'dismiss-change', 'delete']),
+  decision: z.enum(['confirm', 'decline', 'wait', 'accept-change', 'dismiss-change', 'delete']),
 });
 
 async function replies(req: Request): Promise<Response> {

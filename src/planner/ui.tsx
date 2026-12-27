@@ -123,8 +123,8 @@ export function EditSheet({ title, typing, onSave, onRemove, onClose, children }
           }}
         >
           {children}
-          {error && <p className="error" role="alert">{error}</p>}
           <div className="sheet-foot">
+            {error && <p className="error" role="alert">{error}</p>}
             <button className="button" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
             {onRemove && <RemoveButton onRemove={() => void run(onRemove, close)} />}
           </div>

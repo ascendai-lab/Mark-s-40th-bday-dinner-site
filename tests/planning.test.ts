@@ -4,6 +4,7 @@ import { EVENT, GOOGLE_CALENDAR_URL, repliesOpen, timeLeft } from '../shared/eve
 import { COLLECTIONS, currentSettings, DEFAULT_SETTINGS, type Person, type Piece } from '../shared/schema.ts';
 import { openChairs, seatEveryone, validSeats } from '../shared/seating.ts';
 import { STARTER } from '../shared/starter.ts';
+import { merge } from '../src/planner/api.ts';
 import { guestRows, parseGuests, smsLink, toCsv } from '../src/planner/guestList.ts';
 import { amountNeeded, spending } from '../src/planner/money.ts';
 
@@ -102,6 +103,12 @@ describe('guest list', () => {
   it('keeps formulas out of the spreadsheet', () =>
     expect(toCsv([{ id: '1', name: '=HYPERLINK("x")', phone: '', status: 'waiting' }])).toContain(`"'=HYPERLINK(""x"")"`));
   it('opens a text message', () => expect(smsLink('8565550101', 'Hi & bye')).toBe('sms:+18565550101?&body=Hi%20%26%20bye'));
+});
+
+describe('saving a form', () => {
+  it('keeps what someone else changed while it was open', () =>
+    expect(merge({ title: 'Cake', owner: '', done: false }, { title: 'Big cake', owner: '', done: false }, { title: 'Cake', owner: 'Dana', done: true }))
+      .toEqual({ title: 'Big cake', owner: 'Dana', done: true }));
 });
 
 describe('amounts', () => {

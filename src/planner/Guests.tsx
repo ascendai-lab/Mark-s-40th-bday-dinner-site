@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatPhone } from '../../shared/phone.ts';
 import { countReplies, type Guest, type Rsvp } from '../../shared/schema.ts';
-import { call, newId, type Plan } from './api.ts';
+import { call, merge, newId, type Plan } from './api.ts';
 import { dialNumber, guestRows, inviteText, parseGuests, says, smsLink, toCsv, type Row as GuestRow } from './guestList.ts';
 import { EditSheet, Field, PageHead, plural, Row, Sheet, textIn } from './ui.tsx';
 
@@ -24,8 +24,10 @@ export function Guests({ plan }: { plan: Plan }) {
       `${r.name} ${r.rsvp?.guestName ?? ''} ${r.phone} ${r.guest?.group ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()),
   );
   const review = rsvps.filter((r) => r.status === 'pending' || r.proposed);
-  const decide = (id: string, decision: string) =>
-    void plan.act(() => call('plan/rsvps', 'POST', { id, decision }));
+  async function decide(id: string, decision: string) {
+    const failed = await plan.act(() => call('plan/rsvps', 'POST', { id, decision }));
+    if (!failed && decision === 'decline') plan.tell('Declined.', () => void decide(id, 'wait'));
+  }
 
   function download() {
     const url = URL.createObjectURL(new Blob(['\ufeff', toCsv(rows)], { type: 'text/csv' }));
@@ -76,9 +78,11 @@ export function Guests({ plan }: { plan: Plan }) {
                   <a
                     className={r.status === 'waiting' ? 'button small plain' : 'button small'}
                     href={smsLink(r.phone, inviteText(r, me.role === 'owner', settings.rsvpBy, `${location.origin}/`))}
-                    aria-label={r.status === 'waiting' ? `Text ${r.name} a reminder` : `Text ${r.name} the invitation`}
+                    aria-label={`${r.status === 'waiting' ? 'Remind' : 'Invite'} ${r.name} by text`}
                     onClick={() => {
-                      if (!r.guest!.invitedAt) void plan.save('guests', [{ ...r.guest!, invitedAt: new Date().toISOString() }]);
+                      if (r.guest!.invitedAt) return;
+                      // Saving turns this link into the reminder, so let the phone open the invitation first.
+                      setTimeout(() => void plan.save('guests', [{ ...r.guest!, invitedAt: new Date().toISOString() }]));
                     }}
                   >
                     {r.status === 'waiting' ? 'Remind' : 'Invite'}
@@ -120,7 +124,7 @@ function Status({ row: { status, rsvp, phone } }: { row: GuestRow }) {
   );
 }
 
-function Review({ reply: r, decide }: { reply: Rsvp; decide: (id: string, d: string) => void }) {
+function Review({ reply: r, decide }: { reply: Rsvp; decide: (id: string, d: string) => unknown }) {
   if (r.status === 'pending') {
     return (
       <li>
@@ -166,15 +170,22 @@ function GuestSheet({ plan, row, onClose }: { plan: Plan; row: GuestRow | null; 
       notes: old?.notes ?? '',
       invitedAt: answer !== 'none' ? old?.invitedAt ?? '' : d.has('invited') ? old?.invitedAt || new Date().toISOString() : '',
     };
-    if (listed) await call('plan/guests', 'POST', { save: [guest] });
+    if (listed) await call('plan/guests', 'POST', { save: [merge(old, guest, plan.state.guests.find((g) => g.id === guest.id))] });
     if (answer !== 'none') {
       const coming = answer === 'yes';
-      await call('plan/rsvps', 'PUT', {
-        id: reply?.id ?? guest.id, name: guest.name, phone: guest.phone, attending: coming,
+      const next = {
+        name: guest.name, phone: guest.phone, attending: coming,
         guestName: coming ? textIn(d, 'guestName') : '',
         dietary: coming ? textIn(d, 'dietary') : '',
-        message: reply?.message ?? '',
-      });
+      };
+      const opened = reply && {
+        name: row!.name, phone: formatPhone(row!.phone), attending: reply.attending, guestName: reply.guestName, dietary: reply.dietary,
+      };
+      // The guest may have sent a new reply while this was open. It stays unless the reply was edited here.
+      if (!opened || (Object.keys(next) as (keyof typeof next)[]).some((k) => next[k] !== opened[k])) {
+        const now = plan.state.rsvps.find((r) => r.id === reply?.id);
+        await call('plan/rsvps', 'PUT', { id: guest.id, message: '', ...merge(opened, next, now), ...(reply && { id: reply.id }) });
+      }
     } else if (reply) {
       await call('plan/rsvps', 'POST', { id: reply.id, decision: 'delete' });
     }
@@ -271,8 +282,8 @@ function PasteSheet({ plan, onClose }: { plan: Plan; onClose: () => void }) {
               {missing > 0 && `, ${missing} without a phone number I could read`}.
             </p>
           )}
-          {error && <p className="error" role="alert">{error}</p>}
           <div className="sheet-foot">
+            {error && <p className="error" role="alert">{error}</p>}
             <button type="button" className="button" disabled={!found.length || busy} onClick={() => void add(close)}>
               {busy ? 'Adding…' : found.length ? `Add ${plural(found.length, 'guest')}` : 'Add guests'}
             </button>

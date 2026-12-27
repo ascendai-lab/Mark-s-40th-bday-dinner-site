@@ -82,7 +82,7 @@ export function Budget({ plan }: { plan: Plan }) {
 function ItemSheet({ item: i, plan, onClose }: { item: ShoppingItem | null; plan: Plan; onClose: () => void }) {
   function save(d: FormData, id: string) {
     const each = textIn(d, 'per') === 'each';
-    return plan.save('shopping', [{
+    return plan.edit('shopping', i, {
       id: i?.id ?? id, bought: i?.bought ?? false,
       name: textIn(d, 'name'),
       kind: textIn(d, 'kind') as ShoppingItem['kind'],
@@ -92,7 +92,7 @@ function ItemSheet({ item: i, plan, onClose }: { item: ShoppingItem | null; plan
       estimate: numberIn(d, 'estimate', 0, 1_000_000),
       actual: numberIn(d, 'actual', 0, 1_000_000),
       notes: textIn(d, 'notes'),
-    }]);
+    });
   }
   return (
     <EditSheet

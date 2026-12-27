@@ -23,9 +23,9 @@ export function Day({ plan }: { plan: Plan }) {
         <EditSheet
           title={item ? 'Edit time' : 'Add a time'}
           onClose={() => setEditing(null)}
-          onSave={(d, id) => plan.save('timeline', [{
+          onSave={(d, id) => plan.edit('timeline', item, {
             id: item?.id ?? id, time: textIn(d, 'time'), title: textIn(d, 'title'), owner: textIn(d, 'owner'),
-          }])}
+          })}
           onRemove={item ? () => plan.remove('timeline', [item.id]) : undefined}
         >
           <Field label="What happens">

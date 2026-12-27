@@ -58,7 +58,7 @@ export function applyReply(
   ];
 }
 
-export type Decision = 'confirm' | 'decline' | 'accept-change' | 'dismiss-change';
+export type Decision = 'confirm' | 'decline' | 'wait' | 'accept-change' | 'dismiss-change';
 
 export function decide(reply: Rsvp, decision: Decision, at: string): Rsvp {
   const { proposed, ...rest } = reply;
@@ -67,6 +67,8 @@ export function decide(reply: Rsvp, decision: Decision, at: string): Rsvp {
       return { ...reply, status: 'confirmed', updatedAt: at };
     case 'decline':
       return { ...reply, status: 'declined', updatedAt: at };
+    case 'wait':
+      return { ...reply, status: 'pending', updatedAt: at };
     case 'dismiss-change':
       return rest;
     case 'accept-change': {
@@ -77,10 +79,10 @@ export function decide(reply: Rsvp, decision: Decision, at: string): Rsvp {
   }
 }
 
-/** Replies that were waiting are counted once their number is added to the guest list. */
+/** Replies that were waiting or declined are counted once their number is added to the guest list. */
 export function confirmInvited(replies: Rsvp[], phone: string, at: string): Rsvp[] {
   if (!phone) return replies;
   return replies.map((r) =>
-    r.phone === phone && r.status === 'pending' ? { ...r, status: 'confirmed', updatedAt: at } : r,
+    r.phone === phone && r.status !== 'confirmed' ? { ...r, status: 'confirmed', updatedAt: at } : r,
   );
 }

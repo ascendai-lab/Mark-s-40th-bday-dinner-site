@@ -16,6 +16,8 @@ const phone = z
     return z.NEVER;
   });
 
+const phoneOrNone = z.union([z.literal(''), phone], { error: 'That phone number does not look complete.' }).default('');
+
 export const ID = z.string().regex(/^[a-zA-Z0-9_-]{4,40}$/);
 const day = z.union([z.literal(''), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).default('');
 const money = z.number().min(0).max(1_000_000).default(0);
@@ -58,7 +60,7 @@ export interface Rsvp extends Answer {
 export const Guest = z.object({
   id: ID,
   name: z.string().trim().min(1, 'Add a name.').max(80),
-  phone: z.union([z.literal(''), phone]).default(''),
+  phone: phoneOrNone,
   group: text(40),
   notes: text(500),
   invitedAt: text(40),
@@ -68,7 +70,7 @@ export type Guest = z.infer<typeof Guest>;
 /** An RSVP entered or edited by the hosts, for people who call instead. */
 export const HostRsvp = z.object({
   id: ID,
-  phone: z.union([z.literal(''), phone]).default(''),
+  phone: phoneOrNone,
   name: z.string().trim().min(1, 'Add a name.').max(80),
   attending: z.boolean(),
   guestName: text(80),

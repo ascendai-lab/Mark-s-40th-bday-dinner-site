@@ -56,11 +56,11 @@ function DishSheet({ dish: m, plan, onClose }: { dish: MenuItem | null; plan: Pl
     <EditSheet
       title={m ? 'Edit dish' : 'Add a dish'}
       onClose={onClose}
-      onSave={(d, id) => plan.save('menu', [{
+      onSave={(d, id) => plan.edit('menu', m, {
         id: m?.id ?? id, decided: m?.decided ?? false,
         name: textIn(d, 'name'), course: textIn(d, 'course') as MenuItem['course'],
         perGuest: numberIn(d, 'perGuest', 0, 20), source: textIn(d, 'source'), notes: textIn(d, 'notes'),
-      }])}
+      })}
       onRemove={m ? () => plan.remove('menu', [m.id]) : undefined}
     >
       <Field label="Dish">{(id) => <input id={id} name="name" required maxLength={120} defaultValue={m?.name} />}</Field>

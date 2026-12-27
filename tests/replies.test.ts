@@ -50,11 +50,12 @@ describe('replies', () => {
     expect(decide(held, 'dismiss-change', 'now')).toMatchObject({ guestName: 'Bo Lee', editHash: 'hash1' });
   });
 
-  it('confirms a waiting reply once the number joins the guest list', () => {
+  it('confirms a waiting or declined reply once the number joins the guest list', () => {
     const waiting = applyReply([], [], input(), '', stamp(1)) as Rsvp[];
     expect(confirmInvited(waiting, '8565550101', 'now')[0]!.status).toBe('confirmed');
     const declined = waiting.map((r) => ({ ...r, status: 'declined' as const }));
-    expect(confirmInvited(declined, '8565550101', 'now')[0]!.status).toBe('declined');
+    expect(confirmInvited(declined, '8565550101', 'now')[0]!.status).toBe('confirmed');
+    expect(decide(declined[0]!, 'wait', 'now').status).toBe('pending');
   });
 
   it('stops taking new numbers when full', () => {

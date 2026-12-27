@@ -196,6 +196,7 @@ dialog::backdrop { background: rgb(11 11 13 / 0.6); }
   position: sticky;
   bottom: 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
   margin: 0 -1rem;
   padding: 0.8rem 1rem calc(0.8rem + env(safe-area-inset-bottom));
@@ -203,6 +204,7 @@ dialog::backdrop { background: rgb(11 11 13 / 0.6); }
   border-top: 1px solid var(--line);
 }
 .sheet-foot .button { flex: 1; }
+.sheet-foot .error { flex: 1 0 100%; margin: 0; }
 
 /* Notes from the planner */
 .callout { margin: 1rem 0; padding: 1rem; border-left: 6px solid var(--blue); background: #dfe9ff; }

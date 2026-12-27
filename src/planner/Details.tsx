@@ -1,23 +1,25 @@
 import { useState } from 'react';
 import { countReplies } from '../../shared/schema.ts';
-import type { Plan } from './api.ts';
+import { merge, type Plan } from './api.ts';
 import { EditSheet, Field, numberIn, plural, textIn } from './ui.tsx';
 
 /** The few numbers the rest of the planner works from. */
 export function DetailsSheet({ plan, onClose }: { plan: Plan; onClose: () => void }) {
   const { settings, rsvps } = plan.state;
   const { coming } = countReplies(rsvps);
+  const [opened] = useState(settings);
   return (
     <EditSheet
       title="Dinner details"
       typing={false}
       onClose={onClose}
-      onSave={(d) => plan.saveSettings({
+      onSave={(d) => plan.saveSettings(merge(opened, {
+        ...opened,
         headcount: Math.round(numberIn(d, 'headcount', 1, 500)),
         budget: numberIn(d, 'budget', 0, 1_000_000),
         capacity: Math.round(numberIn(d, 'capacity', 1, 1000)),
-        rsvpBy: textIn(d, 'rsvpBy') || settings.rsvpBy,
-      })}
+        rsvpBy: textIn(d, 'rsvpBy') || opened.rsvpBy,
+      }, settings))}
     >
       <Field label="People to plan food for" hint={`Food and shopping amounts follow this. ${plural(coming, 'person is', 'people are')} coming so far.`}>
         {(id) => <input id={id} name="headcount" type="number" inputMode="numeric" min={1} max={500} required defaultValue={settings.headcount} />}

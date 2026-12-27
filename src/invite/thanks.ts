@@ -20,7 +20,7 @@ if (answer === 'yes' || answer === 'no') {
   $('rsvp').hidden = true;
 } else {
   $('title').textContent = 'Countdown';
-  $('body').textContent = 'Have you replied yet? I would love to know if you can make it.';
+  $('body').textContent = 'If you already replied, you are all set. If not, I would love to know if you can make it.';
   $('change').hidden = true;
 }
 
@@ -40,10 +40,17 @@ function tick(): void {
   const now = Date.now();
   const left = timeLeft(now);
   $('countdown').hidden = !left;
-  $('tonight').hidden = left !== null || localDate(new Date(now)) !== EVENT.startsAt.slice(0, 10);
-  if (!left) return;
+  const today = localDate(new Date(now)) === EVENT.startsAt.slice(0, 10);
+  $('tonight').hidden = left !== null || !today;
+  $('calendar').hidden = !left;
+  $('google').hidden = !left;
+  if (!left) {
+    if (answer === 'yes' && !today) $('body').textContent = 'Thank you for celebrating with me!';
+    return;
+  }
   for (const unit of ['days', 'hours', 'minutes', 'seconds'] as const) {
     $(unit).textContent = String(left[unit]).padStart(unit === 'days' ? 1 : 2, '0');
+    $(`${unit}-word`).textContent = left[unit] === 1 ? unit.slice(0, -1) : unit;
   }
   // Wait for the next whole second instead of a full one, so the numbers never skip.
   setTimeout(tick, 1000 - (now % 1000));
@@ -54,7 +61,8 @@ loadEvent().then((info) => {
   if (!info || info.open) return;
   $('change').hidden = true;
   $('rsvp').hidden = true;
-  if (!answer) $('body').textContent = 'Replies have closed. Please text me directly.';
+  if (answer === 'no') $('body').textContent = 'Thank you for letting me know. You will be missed.';
+  if (!answer) $('body').textContent = 'Replies have closed. If you already replied, you are all set. If not, please text me directly.';
 }, () => {
   // The invitation says so too if replies have closed.
 });

@@ -34,10 +34,10 @@ export function TaskSheet({ task, plan, onClose }: { task: Task | null; plan: Pl
     <EditSheet
       title={task ? 'Edit task' : 'Add a task'}
       onClose={onClose}
-      onSave={(d, id) => plan.save('tasks', [{
+      onSave={(d, id) => plan.edit('tasks', task, {
         id: task?.id ?? id, done: task?.done ?? false,
         title: textIn(d, 'title'), due: textIn(d, 'due'), owner: textIn(d, 'owner'), notes: textIn(d, 'notes'),
-      }])}
+      })}
       onRemove={task ? () => plan.remove('tasks', [task.id]) : undefined}
     >
       <Field label="What needs doing">

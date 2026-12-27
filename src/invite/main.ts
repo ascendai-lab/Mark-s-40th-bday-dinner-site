@@ -33,7 +33,10 @@ function fail(message: string, focus?: string): void {
   form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
   if (focus) {
     field(focus).setAttribute('aria-invalid', 'true');
+    field(focus).after(errorBox);
     field(focus).focus();
+  } else {
+    send.before(errorBox);
   }
 }
 
@@ -103,7 +106,7 @@ form.addEventListener('submit', async (event) => {
     const res = await fetch('/api/rsvp', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...reply, editToken: loadSaved()?.editToken ?? '', website: field('website').value }),
+      body: JSON.stringify({ ...reply, editToken: loadSaved()?.editToken ?? '', website: field('leave-empty').value }),
     });
     const data = (await res.json().catch(() => ({}))) as { editToken?: string; error?: string };
     if (res.ok && data.editToken) {
@@ -157,13 +160,15 @@ loadEvent().then((info) => {
     $('man').classList.add('uploaded');
   }
   if (!info.open) {
+    const saved = loadSaved();
     form.hidden = true;
     $('change').hidden = true;
     $('hero-button').hidden = true;
     $('bar').hidden = true;
+    if (saved && !saved.attending) $('thanks-body').textContent = `Thank you for letting me know, ${firstName(saved.name)}.`;
     if (thanks.hidden) {
       $('reply-title').textContent = 'Replies have closed';
-      $('reply-by').textContent = `The last day to reply was ${formatDay(info.rsvpBy)}. Please text me directly.`;
+      $('reply-by').textContent = `The last day to reply was ${formatDay(info.rsvpBy)}. If you already replied, you are all set. If not, please text me directly.`;
     }
   }
 }, () => {

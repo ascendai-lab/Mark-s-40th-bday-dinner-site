@@ -19,15 +19,15 @@
         <section class="countdown" id="countdown" role="timer" aria-labelledby="starts" hidden>
           <h2 id="starts">Dinner starts in</h2>
           <div>
-            <p><strong id="days"></strong> days</p>
-            <p><strong id="hours"></strong> hours</p>
-            <p><strong id="minutes"></strong> minutes</p>
-            <p><strong id="seconds"></strong> seconds</p>
+            <p><strong id="days"></strong> <span id="days-word">days</span></p>
+            <p><strong id="hours"></strong> <span id="hours-word">hours</span></p>
+            <p><strong id="minutes"></strong> <span id="minutes-word">minutes</span></p>
+            <p><strong id="seconds"></strong> <span id="seconds-word">seconds</span></p>
           </div>
         </section>
         <p class="tonight" id="tonight" hidden>Tonight is the night. Come on in!</p>
         <a class="button" id="rsvp" href="/#reply">RSVP now</a>
-        <a class="button" href="/dinner.ics">Add to calendar</a>
+        <a class="button" id="calendar" href="/dinner.ics">Add to calendar</a>
         <a class="after-link" id="google" target="_blank" rel="noreferrer">Use Google Calendar instead</a>
         <div class="ticket">
           <i class="burst"></i>

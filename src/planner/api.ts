@@ -26,6 +26,13 @@ export async function call<T = unknown>(path: string, method = 'GET', data?: unk
   return reply;
 }
 
+/** What a form changed, laid over the record as it is now, since someone else may have edited it meanwhile. */
+export function merge<T extends object>(opened: T | null | undefined, edited: T, now: T | undefined): T {
+  if (!opened || !now) return edited;
+  const changed = Object.entries(edited).filter(([key, value]) => value !== opened[key as keyof T]);
+  return { ...now, ...Object.fromEntries(changed) };
+}
+
 type Listed = Exclude<CollectionName, 'settings'>;
 export type RecordOf<N extends Listed> = PlanState[N][number];
 
@@ -35,6 +42,8 @@ export type Outcome = Promise<Error | null>;
 export interface Plan {
   state: PlanState;
   save<N extends Listed>(name: N, items: RecordOf<N>[], removeIds?: string[]): Outcome;
+  /** Save a form, given the record as it was when the form opened. */
+  edit<N extends Listed>(name: N, opened: RecordOf<N> | null, edited: RecordOf<N>): Outcome;
   remove(name: Listed, ids: string[]): Outcome;
   saveSettings(change: Partial<PlanState['settings']>): Outcome;
   /** Run a request, then reload. */
@@ -132,6 +141,10 @@ export function usePlan() {
           await call(`plan/${name}`, 'POST', { save: items.slice(i, i + 100), remove: removeIds.slice(i, i + 100) });
         }
       }, name === 'guests', change);
+    },
+    edit(name, opened, edited) {
+      const now = (state[name] as (typeof edited)[]).find((r) => r.id === edited.id);
+      return this.save(name, [merge(opened, edited, now)]);
     },
     remove(name, ids) {
       return this.save(name, [], ids);
