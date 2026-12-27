@@ -95,9 +95,9 @@ h1 span { position: absolute; white-space: nowrap; line-height: 1; }
 .burst.white { right: 3%; top: calc(3 * var(--u)); background: var(--white); }
 .burst.red { left: 62%; top: calc(105 * var(--u) + 0.3 * var(--x)); }
 .man {
-  left: calc(-19 * var(--u) - 0.2 * var(--x));
+  left: calc(-12 * var(--u) - 0.2 * var(--x));
   bottom: 0;
-  width: calc(74 * var(--u) + 0.35 * var(--x));
+  width: calc(66 * var(--u) + 0.35 * var(--x));
   height: calc(100% - 85 * var(--u) - 0.25 * var(--x));
   overflow: hidden;
 }
@@ -136,7 +136,7 @@ h1 span { position: absolute; white-space: nowrap; line-height: 1; }
 
 .details { overflow: clip; padding: 3rem 0 4.5rem; }
 .welcome { max-width: 90rem; margin: auto; padding: 0 1.4rem 4rem; }
-.welcome h2 { max-width: 14ch; font-size: clamp(2.8rem, 13vw, 5.25rem); line-height: 1.05; text-wrap: balance; }
+.welcome h2 { max-width: 16ch; font-size: clamp(2.8rem, 13vw, 5.25rem); line-height: 1.05; text-wrap: balance; }
 .welcome p { max-width: 36ch; margin-top: 1rem; font-size: clamp(1.5rem, 2.2vw, 1.9rem); line-height: 1.32; text-wrap: pretty; }
 .welcome p:last-child { font-weight: 700; }
 .rows li {
