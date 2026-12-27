@@ -1,4 +1,5 @@
 import './invite.css';
+import './confetti.ts';
 import { MAPS_URL, formatDay } from '../../shared/event.ts';
 import { normalizePhone } from '../../shared/phone.ts';
 import { $, firstName, loadEvent, loadSaved, store, type Saved } from './reply.ts';

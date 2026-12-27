@@ -1,4 +1,5 @@
 import './invite.css';
+import './confetti.ts';
 import { EVENT, GOOGLE_CALENDAR_URL, localDate, MAPS_URL, timeLeft } from '../../shared/event.ts';
 import { $, firstName, loadEvent, loadSaved } from './reply.ts';
 

@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Thank you | Mark's birthday dinner</title>
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content="#0b0b0d" />
+    <meta name="theme-color" content="#0a3324" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <script type="module" src="/src/invite/thanks.ts"></script>
   </head>
   <body>
     <main class="after">
+      <canvas class="confetti" aria-hidden="true"></canvas>
       <header>
         <h1><span class="after-stripe" id="title">Thank you</span> <span class="after-name" id="first"></span></h1>
         <p id="body"></p>
@@ -30,7 +31,10 @@
         <a class="button" id="calendar" href="/dinner.ics">Add to calendar</a>
         <a class="after-link" id="google" target="_blank" rel="noreferrer">Use Google Calendar instead</a>
         <div class="ticket">
-          <i class="burst"></i>
+          <div class="balloons tied" aria-hidden="true">
+            <span style="--l: 9; --t: 3; --s: 13; --r: 9deg"><svg viewBox="0 0 40 160"><path d="M20 0C32 40 6 80 20 160" /></svg><img src="/party/balloon-green.webp" width="380" height="448" alt="" /></span>
+            <span style="--l: 0; --t: 0; --s: 15; --r: -6deg"><svg viewBox="0 0 40 160"><path d="M20 0C32 40 6 80 20 160" /></svg><img src="/party/balloon-gold.webp" width="380" height="448" alt="" /></span>
+          </div>
           <p class="ticket-names" id="ticket-names"></p>
           <dl>
             <div><dt>Date</dt><dd>Saturday, February 27</dd></div>
