@@ -28,7 +28,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Read, change and save one record without losing anyone else's edit. If the record
- * changed in between, the change is applied again on top of the newer version.
+ * changed or was deleted in between, the change is applied again to what is there now.
  */
 export async function update<T, R>(
   key: string,
@@ -39,11 +39,13 @@ export async function update<T, R>(
   for (let attempt = 0; attempt < 10; attempt++) {
     const found = await s.getWithMetadata(key, { type: 'json' });
     const { value, result } = change(found ? (found.data as T) : empty());
-    const saved = await s.setJSON(
-      key,
-      value,
-      found?.etag ? { onlyIfMatch: found.etag } : { onlyIfNew: true },
-    );
+    const saved = await s
+      .setJSON(key, value, found?.etag ? { onlyIfMatch: found.etag } : { onlyIfNew: true })
+      .catch((err: { status?: number }) => {
+        // The record was deleted in between, which the store answers with "not found".
+        if (found && err.status === 404) return { modified: false };
+        throw err;
+      });
     if (saved.modified) return result;
     await wait(40 * (attempt + 1) + Math.random() * 80);
   }

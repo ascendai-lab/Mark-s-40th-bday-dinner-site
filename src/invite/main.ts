@@ -1,19 +1,7 @@
 import './invite.css';
 import { MAPS_URL, formatDay } from '../../shared/event.ts';
 import { normalizePhone } from '../../shared/phone.ts';
-
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const SAVED = 'mark40.reply';
-
-interface Saved {
-  editToken: string;
-  name: string;
-  phone: string;
-  attending: boolean;
-  guestName: string;
-  dietary: string;
-  message: string;
-}
+import { $, firstName, loadEvent, loadSaved, store, type Saved } from './reply.ts';
 
 const form = $<HTMLFormElement>('reply-form');
 const errorBox = $('error');
@@ -21,22 +9,6 @@ const send = $<HTMLButtonElement>('send');
 const thanks = $('thanks');
 
 document.querySelectorAll<HTMLAnchorElement>('.directions').forEach((a) => (a.href = MAPS_URL));
-
-function loadSaved(): Saved | null {
-  try {
-    return JSON.parse(localStorage.getItem(SAVED) ?? 'null') as Saved | null;
-  } catch {
-    return null;
-  }
-}
-
-function store(reply: Saved): void {
-  try {
-    localStorage.setItem(SAVED, JSON.stringify(reply));
-  } catch {
-    // Private browsing can refuse storage. The reply itself is already saved.
-  }
-}
 
 const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
 const choice = () => new FormData(form).get('attending') as 'yes' | 'no' | null;
@@ -65,25 +37,16 @@ function fail(message: string, focus?: string): void {
   }
 }
 
-function showThanks(reply: Saved, focus: boolean): void {
-  const first = reply.name.split(/\s+/)[0]!;
+/** Someone who already answered sees that instead of an empty form. */
+function showThanks(reply: Saved): void {
   $('reply-title').textContent = reply.attending ? 'Thank you' : 'You’ll be missed';
   $('reply-by').hidden = true;
-  $('thanks-title').textContent = reply.attending
-    ? `I have your reply, ${first}.`
-    : `Thank you for letting me know, ${first}.`;
   $('thanks-body').textContent = reply.attending
-    ? 'I will text you if I have any questions. Here is everything you need for the night.'
-    : 'If your plans change before replies close, you can update your answer here.';
-  $('ticket').hidden = !reply.attending;
-  $('ticket-names').textContent = reply.guestName ? `${reply.name} and ${reply.guestName}` : reply.name;
-  $('ticket-seats').textContent = reply.guestName ? '2' : '1';
+    ? `I have your reply, ${firstName(reply.name)}. You said you are coming${reply.guestName && ` with ${reply.guestName}`}.`
+    : `Thank you for letting me know, ${firstName(reply.name)}. If your plans change before replies close, you can change your answer here.`;
+  $('countdown-link').hidden = !reply.attending;
   form.hidden = true;
   thanks.hidden = false;
-  if (focus) {
-    thanks.focus({ preventScroll: true });
-    $('reply').scrollIntoView({ block: 'start' });
-  }
 }
 
 function showForm(reply: Saved | null): void {
@@ -98,6 +61,8 @@ function showForm(reply: Saved | null): void {
   $('reply-by').hidden = false;
   thanks.hidden = true;
   form.hidden = false;
+  send.disabled = false;
+  send.textContent = 'Send my reply';
   showFields();
 }
 
@@ -135,25 +100,23 @@ form.addEventListener('submit', async (event) => {
   send.disabled = true;
   send.textContent = 'Sending…';
   try {
-    const saved = loadSaved();
     const res = await fetch('/api/rsvp', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ ...reply, editToken: saved?.editToken ?? '', website: field('website').value }),
+      body: JSON.stringify({ ...reply, editToken: loadSaved()?.editToken ?? '', website: field('website').value }),
     });
     const data = (await res.json().catch(() => ({}))) as { editToken?: string; error?: string };
-    if (!res.ok || !data.editToken) {
-      return fail(data.error ?? 'Your reply did not go through. Wait a minute and try again.');
+    if (res.ok && data.editToken) {
+      store({ ...reply, editToken: data.editToken });
+      location.assign(`/thanks#${attending}`);
+      return;
     }
-    const done = { ...reply, editToken: data.editToken };
-    store(done);
-    showThanks(done, true);
+    fail(data.error ?? 'Your reply did not go through. Wait a minute and try again.');
   } catch {
     fail('You seem to be offline. Check your connection and send it again.');
-  } finally {
-    send.disabled = false;
-    send.textContent = 'Send my reply';
   }
+  send.disabled = false;
+  send.textContent = 'Send my reply';
 });
 
 /** On phones the RSVP button stays in reach between the first screen and the form. */
@@ -168,13 +131,24 @@ const watcher = new IntersectionObserver((entries) => {
 watcher.observe($('hero-button'));
 watcher.observe($('reply'));
 
-const saved = loadSaved();
-if (saved) showThanks(saved, false);
+function start(): void {
+  const saved = loadSaved();
+  if (saved && location.hash !== '#change') return showThanks(saved);
+  showForm(saved);
+  if (location.hash === '#change') {
+    history.replaceState(null, '', location.pathname);
+    const toForm = () => $('reply').scrollIntoView({ behavior: 'instant' });
+    toForm();
+    // The text above gets shorter once its fonts are in.
+    void document.fonts.ready.then(toForm);
+  }
+}
+start();
+// The back button can bring this page back exactly as it was left, in the middle of sending.
+window.addEventListener('pageshow', (e) => e.persisted && start());
 
-async function loadEvent(): Promise<void> {
-  const res = await fetch('/api/event');
-  if (!res.ok) return;
-  const info = (await res.json()) as { rsvpBy: string; open: boolean; hasPhoto: boolean };
+loadEvent().then((info) => {
+  if (!info) return;
   $('reply-by').textContent = `Please reply by ${formatDay(info.rsvpBy)}.`;
   if (info.hasPhoto) {
     const portrait = $<HTMLImageElement>('portrait');
@@ -192,7 +166,6 @@ async function loadEvent(): Promise<void> {
       $('reply-by').textContent = `The last day to reply was ${formatDay(info.rsvpBy)}. Please text me directly.`;
     }
   }
-}
-loadEvent().catch(() => {
+}, () => {
   // The invitation is complete without this. The form reports its own errors.
 });

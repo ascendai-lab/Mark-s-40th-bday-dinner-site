@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { EVENT, repliesOpen } from '../shared/event.ts';
-import { crowded, gapBetween, seatEveryone, seatSpots, validSeats } from '../shared/layout.ts';
-import { COLLECTIONS, type Person, type Piece } from '../shared/schema.ts';
+import { EVENT, GOOGLE_CALENDAR_URL, repliesOpen, timeLeft } from '../shared/event.ts';
+import { COLLECTIONS, currentSettings, DEFAULT_SETTINGS, type Person, type Piece } from '../shared/schema.ts';
+import { openChairs, seatEveryone, validSeats } from '../shared/seating.ts';
 import { STARTER } from '../shared/starter.ts';
 import { guestRows, parseGuests, smsLink, toCsv } from '../src/planner/guestList.ts';
 import { amountNeeded, spending } from '../src/planner/money.ts';
 
-const table = (id: string, x: number, z: number, over: Partial<Piece> = {}): Piece =>
-  ({ id, kind: 'round', label: id, x, z, turn: 0, seats: 8, ...over });
+const table = (id: string, seats = 8, kind: Piece['kind'] = 'round'): Piece =>
+  ({ id, kind, label: id, x: 0, z: 0, turn: 0, seats });
 const party = (id: string, size: number): Person[] =>
   Array.from({ length: size }, (_, i) => ({ id: `${id}-${i}`, name: `${id} ${i}`, rsvpId: id, dietary: '' }));
 
@@ -17,11 +17,18 @@ describe('the event', () => {
     expect(repliesOpen('2027-01-27', new Date('2027-01-28T04:59:00Z'))).toBe(true);
     expect(repliesOpen('2027-01-27', new Date('2027-01-28T05:01:00Z'))).toBe(false);
   });
-  it('has a calendar file that matches', () => {
+  it('is the same in the calendar file and the Google Calendar link', () => {
     const file = readFileSync('public/dinner.ics', 'utf8');
-    const stamp = (iso: string) => `${new Date(iso).toISOString().replace(/[-:]|\.\d+/g, '')}`;
-    expect(file).toContain(`DTSTART:${stamp(EVENT.startsAt)}`);
-    expect(file).toContain(`DTEND:${stamp(EVENT.calendarEndsAt)}`);
+    const [start, end] = new URL(GOOGLE_CALENDAR_URL).searchParams.get('dates')!.split('/');
+    expect(start).toBe('20270227T220000Z');
+    expect(file).toContain(`DTSTART:${start}`);
+    expect(file).toContain(`DTEND:${end}`);
+  });
+  it('counts down to the second it starts', () => {
+    const start = Date.parse(EVENT.startsAt);
+    expect(timeLeft(start - ((2 * 24 + 3) * 3600 + 4 * 60 + 5) * 1000)).toEqual({ days: 2, hours: 3, minutes: 4, seconds: 5 });
+    expect(timeLeft(start - 1)).toEqual({ days: 0, hours: 0, minutes: 0, seconds: 1 });
+    expect(timeLeft(start)).toBeNull();
   });
   it('falls on a Saturday', () => expect(new Date(EVENT.startsAt).getUTCDay()).toBe(6));
 });
@@ -35,35 +42,26 @@ describe('the starting plan', () => {
     expect(of('Rentals')).toBe(200);
     expect(of('Food', 'Drinks')).toBe(300);
   });
-  it('passes its own rules and has no crowded tables', () => {
+  it('passes its own rules', () => {
     for (const [name, items] of Object.entries(STARTER)) {
       for (const item of items) COLLECTIONS[name as keyof typeof STARTER].parse(item);
       expect(new Set(items.map((i) => i.id)).size).toBe(items.length);
     }
-    expect(crowded(STARTER.pieces)).toEqual([]);
   });
 });
 
-describe('spacing', () => {
-  it('measures between round tables with chairs out', () =>
-    expect(gapBetween(table('a', 0, 0), table('b', 12, 0))).toBeCloseTo(3.8));
-  it('sees a small thing sitting inside a long table', () =>
-    expect(gapBetween(table('a', 0, 0, { kind: 'banquet' }), table('b', 0, 0, { kind: 'podium', seats: 0 }))).toBe(0));
-  it('follows a turned table', () => {
-    const long = (turn: number) => table('a', 0, 0, { kind: 'banquet', turn });
-    const other = table('b', 0, 9);
-    expect(gapBetween(long(0), other)).toBeGreaterThan(gapBetween(long(90), other));
+describe('the hall limit', () => {
+  it('is 99, also in plans saved when it was only a guess', () => {
+    expect(DEFAULT_SETTINGS).toMatchObject({ capacity: 99, capacityConfirmed: true });
+    const old = { ...DEFAULT_SETTINGS, capacity: 150, capacityConfirmed: false, headcount: 55, budget: 900 };
+    expect(currentSettings(old)).toMatchObject({ capacity: 99, headcount: 55, budget: 900 });
   });
-  it('sees two long tables that cross like a plus sign', () =>
-    expect(gapBetween(table('a', 0, 0, { kind: 'buffet', seats: 0 }), table('b', 0, 0, { kind: 'buffet', seats: 0, turn: 90 }))).toBe(0));
-  it('gives every person a chair', () => {
-    for (const kind of ['round', 'banquet', 'head'] as const)
-      for (const seats of [1, 5, 8, 12]) expect(seatSpots(table('a', 0, 0, { kind, seats }))).toHaveLength(seats);
-  });
+  it('can still be changed by the hosts', () =>
+    expect(currentSettings({ ...DEFAULT_SETTINGS, capacity: 90 }).capacity).toBe(90));
 });
 
 describe('seating', () => {
-  const pieces = [table('Table 10', 0, 0, { seats: 3 }), table('Table 2', 20, 0, { seats: 3 }), table('Head', 0, 20, { kind: 'head' })];
+  const pieces = [table('Table 10', 3), table('Table 2', 3), table('Head', 8, 'head')];
   const people = [...party('solo', 1), ...party('ann', 2), ...party('bob', 2)];
 
   it('seats everyone once, keeps couples together and leaves the head table alone', () => {
@@ -79,6 +77,8 @@ describe('seating', () => {
     const seats = seatEveryone([{ id: 'ann-0', pieceId: 'Table 10', seat: 0 }], pieces, party('ann', 2));
     expect(seats).toEqual([{ id: 'ann-1', pieceId: 'Table 10', seat: 1 }]);
   });
+  it('knows which chairs are open', () =>
+    expect(openChairs(table('Table 2', 3), [{ id: 'ann-0', pieceId: 'Table 2', seat: 1 }, { id: 'bob-0', pieceId: 'Table 10', seat: 0 }])).toEqual([0, 2]));
   it('stops when the chairs run out', () => expect(seatEveryone([], pieces, party('crowd', 20))).toHaveLength(6));
   it('ignores seats for people who cancelled, missing chairs and double bookings', () =>
     expect(validSeats([

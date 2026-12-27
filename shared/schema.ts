@@ -128,17 +128,19 @@ export const PIECE_KINDS = [
 ] as const;
 export type PieceKind = (typeof PIECE_KINDS)[number];
 
-const feet = z.number().min(-150).max(150);
-/** One thing standing in the hall. Positions are feet from the center of the room. */
+const feet = z.number().min(-150).max(150).default(0);
+/**
+ * A table. The planner once drew the room in 3D, so saved plans also hold other furniture and
+ * where everything stood. Nothing shows that any more, but it is kept rather than thrown away.
+ */
 export const Piece = z.object({
   id: ID,
   kind: z.enum(PIECE_KINDS),
   label: text(40),
+  seats: z.number().int().min(0).max(24).default(0),
   x: feet,
   z: feet,
-  /** Degrees. */
   turn: z.number().min(-360).max(360).default(0),
-  seats: z.number().int().min(0).max(24).default(0),
 });
 export type Piece = z.infer<typeof Piece>;
 
@@ -150,10 +152,13 @@ const color = z.string().regex(/^#[0-9a-f]{6}$/i);
 export const Settings = z.object({
   id: z.literal('main'),
   rsvpBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).default(EVENT.rsvpBy),
-  headcount: z.number().int().min(1).max(500).default(60),
+  headcount: z.number().int().min(1).max(500).default(70),
   budget: money.default(1000),
-  capacity: z.number().int().min(1).max(1000).default(150),
-  capacityConfirmed: z.boolean().default(false),
+  /** The most people the hall allows. */
+  capacity: z.number().int().min(1).max(1000).default(99),
+  /** False in plans saved before the hall gave its number, when `capacity` was only a guess. */
+  capacityConfirmed: z.boolean().default(true),
+  // From the 3D room. Not shown any more, but kept so a save does not erase them.
   hallWidth: z.number().min(15).max(200).default(40),
   hallLength: z.number().min(15).max(250).default(60),
   hallHeight: z.number().min(7).max(40).default(11),
@@ -167,6 +172,13 @@ export const Settings = z.object({
 });
 export type Settings = z.infer<typeof Settings>;
 export const DEFAULT_SETTINGS: Settings = Settings.parse({ id: 'main' });
+
+/** Saved settings on top of the defaults, with the hall's real limit in place of an old guess. */
+export function currentSettings(saved?: Partial<Settings>): Settings {
+  const { capacity, capacityConfirmed } = DEFAULT_SETTINGS;
+  const settings = { ...DEFAULT_SETTINGS, ...saved };
+  return settings.capacityConfirmed ? settings : { ...settings, capacity, capacityConfirmed };
+}
 
 /** Everything the planner can edit directly, and the shape each record must have. */
 export const COLLECTIONS = {
@@ -219,4 +231,18 @@ export function peopleComing(rsvps: Rsvp[]): Person[] {
         ? [main, { id: `${r.id}-1`, name: r.guestName, rsvpId: r.id, dietary: '' }]
         : [main];
     });
+}
+
+export interface Headcount {
+  coming: number;
+  notComing: number;
+  toReview: number;
+}
+
+export function countReplies(rsvps: Rsvp[]): Headcount {
+  return {
+    coming: peopleComing(rsvps).length,
+    notComing: rsvps.filter((r) => r.status === 'confirmed' && !r.attending).length,
+    toReview: rsvps.filter((r) => r.status === 'pending' || r.proposed).length,
+  };
 }

@@ -64,11 +64,15 @@ export function inviteText(row: Row, fromHost: boolean, rsvpBy: string, link: st
     : `Hi ${first}, ${EVENT.host} is turning 40 and we’d love for you to join us for a birthday dinner on Saturday, February 27 at 5 PM. The details and RSVP are here: ${link}`;
 }
 
-export function smsLink(phone: string, text: string): string {
-  const to = phone.startsWith('+') ? phone : `+1${phone}`;
-  // "?&body=" is the form both iPhone and Android accept.
-  return `sms:${to}?&body=${encodeURIComponent(text)}`;
-}
+export const dialNumber = (phone: string) => (phone.startsWith('+') ? phone : `+1${phone}`);
+
+// "?&body=" is the form both iPhone and Android accept.
+export const smsLink = (phone: string, text: string) =>
+  `sms:${dialNumber(phone)}?&body=${encodeURIComponent(text)}`;
+
+/** Reads after a name and "is", such as "Ann is coming with Bo". */
+export const says = (a: { attending: boolean; guestName: string }) =>
+  a.attending ? `coming${a.guestName ? ` with ${a.guestName}` : ' alone'}` : 'not coming';
 
 const STATUS_WORDS: Record<Row['status'], string> = {
   coming: 'Coming', 'not-coming': 'Not coming', waiting: 'No reply yet', 'not-invited': 'Not invited yet',

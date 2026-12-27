@@ -1,8 +1,8 @@
 import type { Config } from '@netlify/functions';
 import { z } from 'zod';
 import {
-  COLLECTIONS, DEFAULT_SETTINGS, HostRsvp, ID,
-  type CollectionName, type Guest, type PlanState, type Rsvp, type Settings,
+  COLLECTIONS, currentSettings, HostRsvp, ID,
+  type CollectionName, type Guest, type PlanState, type Rsvp, type Settings, type Task,
 } from '../../shared/schema.ts';
 import { STARTER } from '../../shared/starter.ts';
 import { requireUser } from '../lib/auth.ts';
@@ -32,12 +32,17 @@ async function state(req: Request): Promise<Response> {
   const plan: PlanState = {
     ...records,
     me,
+    tasks: records.tasks.map(withoutHallPage),
     rsvps: (rsvps ?? []).map(withoutSecrets),
-    settings: { ...DEFAULT_SETTINGS, ...records.settings[0] },
+    settings: currentSettings(records.settings[0]),
     hasPhoto: photo !== null,
   };
   return json(plan);
 }
+
+/** Plans saved while there was a 3D hall still send people to its page. */
+const withoutHallPage = (t: Task): Task =>
+  ({ ...t, notes: t.notes.replace(' Then update the room size on the Hall page.', '') });
 
 function withoutSecrets({ editHash: _e, proposed, ...rest }: Rsvp) {
   return proposed ? { ...rest, proposed: { ...proposed, editHash: '' } } : rest;

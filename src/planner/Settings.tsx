@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState, type ChangeEvent } from 'react';
+import { formatDay } from '../../shared/event.ts';
 import type { PublicUser } from '../../shared/schema.ts';
 import { call, type Plan } from './api.ts';
-import { Cell, Field, PageHead, RemoveButton } from './ui.tsx';
+import { DetailsSheet } from './Details.tsx';
+import { dollars, PageHead, plural, RemoveButton } from './ui.tsx';
 
 /** Phone photos are huge and carry location data. Redrawing the photo removes both. */
 async function shrink(file: File): Promise<Blob> {
@@ -17,19 +19,23 @@ async function shrink(file: File): Promise<Blob> {
 
 export function Settings({ plan }: { plan: Plan }) {
   const { settings, me } = plan.state;
+  const [changing, setChanging] = useState(false);
   return (
     <>
       <PageHead title="Settings" />
-      <Photo plan={plan} />
       <section className="group">
-        <h2>Replies</h2>
-        <Field label="Last day to reply" hint="The invitation shows this date and stops taking replies after it.">
-          {(id) => (
-            <input id={id} type="date" value={settings.rsvpBy} onChange={(e) => e.target.value && void plan.saveSettings({ rsvpBy: e.target.value })} />
-          )}
-        </Field>
+        <h2>Dinner details</h2>
+        <dl className="facts">
+          <div><dt>Last day to reply</dt><dd>{formatDay(settings.rsvpBy)}</dd></div>
+          <div><dt>Planning food for</dt><dd>{plural(settings.headcount, 'person', 'people')}</dd></div>
+          <div><dt>The hall holds</dt><dd>{plural(settings.capacity, 'person', 'people')}</dd></div>
+          <div><dt>Budget</dt><dd>{dollars(settings.budget)}</dd></div>
+        </dl>
+        <button type="button" className="button plain" onClick={() => setChanging(true)}>Change these</button>
       </section>
       {me.role === 'owner' && <People />}
+      <Photo plan={plan} />
+      {changing && <DetailsSheet plan={plan} onClose={() => setChanging(false)} />}
     </>
   );
 }
@@ -45,8 +51,8 @@ function Photo({ plan }: { plan: Plan }) {
     setNote('Uploading…');
     try {
       const photo = await shrink(file);
-      const ok = await plan.act(() => call('plan/photo', 'PUT', photo));
-      setNote(ok ? 'Saved. It can take five minutes to show for everyone.' : '');
+      const failed = await plan.act(() => call('plan/photo', 'PUT', photo));
+      setNote(failed ? '' : 'Saved. It can take five minutes to show for everyone.');
       setVersion((v) => v + 1);
     } catch {
       setNote('That photo could not be read. Try a JPEG or a screenshot of it.');
@@ -55,7 +61,7 @@ function Photo({ plan }: { plan: Plan }) {
 
   return (
     <section className="group">
-      <h2>Your photo</h2>
+      <h2>Photo on the invitation</h2>
       <p>
         {plan.state.hasPhoto
           ? 'The invitation is using this photo. Remove it to go back to the first one.'
@@ -123,20 +129,20 @@ function People() {
     <section className="group">
       <h2>Who can open the planner</h2>
       <p>Make a private link for your wife or anyone helping. They open it once and choose their own password.</p>
-      <ul className="rows">
+      <ul className="people">
         {people?.users.map((u) => (
-          <li key={u.id} className="person">
+          <li key={u.id}>
             <div><strong>{u.name}</strong> <span className="soft">{u.email}</span></div>
             {u.role === 'owner' ? <span className="soft">Owner</span> : (
               <div>
-                <button className="quiet" onClick={() => void invite(u.name, u.id)}>New password link</button>
+                <button type="button" className="quiet" onClick={() => void invite(u.name, u.id)}>New password link</button>
                 <RemoveButton what={u.name} onRemove={() => void remove(u.id)} />
               </div>
             )}
           </li>
         ))}
         {people?.invites.map((i) => (
-          <li key={i.id} className="person">
+          <li key={i.id}>
             <div><strong>{i.name}</strong> <span className="soft">Link not used yet, good until {new Date(i.expiresAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}</span></div>
             <RemoveButton what={`the link for ${i.name}`} onRemove={() => void remove(i.id)} />
           </li>
@@ -157,8 +163,9 @@ function People() {
       {link && (
         <div className="callout">
           <p>Send this to {link.name}. It works once and expires in 7 days.</p>
-          <Cell label={`Link for ${link.name}`} value={link.url} onSave={() => {}} readOnly />
+          <input aria-label={`Link for ${link.name}`} value={link.url} readOnly onFocus={(e) => e.target.select()} />
           <button
+            type="button"
             className="button small"
             onClick={() => void navigator.clipboard.writeText(link.url).then(() => setCopied(true), () => setError('Copying is blocked here. Select the link and copy it.'))}
           >

@@ -15,6 +15,6 @@ export default defineConfig(({ mode }) => ({
     },
   ],
   build: {
-    rollupOptions: { input: { invitation: 'index.html', planner: 'planner.html' } },
+    rollupOptions: { input: { invitation: 'index.html', thanks: 'thanks.html', planner: 'planner.html' } },
   },
 }));

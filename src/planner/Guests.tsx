@@ -1,32 +1,29 @@
-import { useState, type FormEvent } from 'react';
-import { countReplies } from '../../shared/layout.ts';
+import { useState } from 'react';
 import { formatPhone } from '../../shared/phone.ts';
-import type { Guest, Rsvp } from '../../shared/schema.ts';
+import { countReplies, type Guest, type Rsvp } from '../../shared/schema.ts';
 import { call, newId, type Plan } from './api.ts';
-import { guestRows, inviteText, parseGuests, smsLink, toCsv, type Row } from './guestList.ts';
-import { Dialog, Field, PageHead, plural, RemoveButton } from './ui.tsx';
+import { dialNumber, guestRows, inviteText, parseGuests, says, smsLink, toCsv, type Row as GuestRow } from './guestList.ts';
+import { EditSheet, Field, PageHead, plural, Row, Sheet, textIn } from './ui.tsx';
 
 const FILTERS = {
-  all: 'Everyone', coming: 'Coming', waiting: 'No reply', 'not-invited': 'Not invited', 'not-coming': 'Can’t come',
+  coming: 'Coming', waiting: 'No reply', 'not-invited': 'Not invited', 'not-coming': 'Can’t come',
 } as const;
 type Filter = keyof typeof FILTERS;
 
 export function Guests({ plan }: { plan: Plan }) {
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter | null>(null);
   const [search, setSearch] = useState('');
-  const [editing, setEditing] = useState<Row | 'new' | null>(null);
+  const [editing, setEditing] = useState<GuestRow | 'new' | null>(null);
   const [pasting, setPasting] = useState(false);
   const { rsvps, settings, me } = plan.state;
   const rows = guestRows(plan.state);
   const { coming } = countReplies(rsvps);
-  const count = (f: Filter) => (f === 'all' ? rows.length : rows.filter((r) => r.status === f).length);
   const shown = rows.filter(
     (r) =>
-      (filter === 'all' || r.status === filter) &&
-      `${r.name} ${r.rsvp?.guestName ?? ''} ${r.phone} ${r.guest?.group ?? ''}`.toLowerCase().includes(search.toLowerCase()),
+      (!filter || r.status === filter) &&
+      `${r.name} ${r.rsvp?.guestName ?? ''} ${r.phone} ${r.guest?.group ?? ''}`.toLowerCase().includes(search.trim().toLowerCase()),
   );
   const review = rsvps.filter((r) => r.status === 'pending' || r.proposed);
-  const link = `${location.origin}/`;
   const decide = (id: string, decision: string) =>
     void plan.act(() => call('plan/rsvps', 'POST', { id, decision }));
 
@@ -38,27 +35,20 @@ export function Guests({ plan }: { plan: Plan }) {
 
   return (
     <>
-      <PageHead title="Guests">
-        {plural(coming, 'person is', 'people are')} coming, counting the guests they bring.
-      </PageHead>
+      <PageHead
+        title="Guests" add="Add a guest" onAdd={() => setEditing('new')}
+        note={`${plural(coming, 'person is', 'people are')} coming, counting the guests they bring.`}
+      />
 
       {review.length > 0 && (
-        <section className="review">
+        <section className="callout">
           <h2>Needs your OK</h2>
-          <ul>
-            {review.map((r) => <Review key={r.id} reply={r} decide={decide} />)}
-          </ul>
+          <ul>{review.map((r) => <Review key={r.id} reply={r} decide={decide} />)}</ul>
         </section>
       )}
 
-      <div className="toolbar">
-        <button className="button" onClick={() => setEditing('new')}>Add a guest</button>
-        <button className="button plain" onClick={() => setPasting(true)}>Paste a list</button>
-        {rows.length > 0 && <button className="button plain" onClick={download}>Download as a spreadsheet</button>}
-      </div>
-
       {rows.length === 0 ? (
-        <div className="empty">
+        <div className="nothing">
           <h2>Start with your guest list</h2>
           <p>
             Add each person with their cell phone number. When they reply with that number they are
@@ -67,81 +57,81 @@ export function Guests({ plan }: { plan: Plan }) {
         </div>
       ) : (
         <>
-          <div className="filters">
-            <div className="tabs" role="group" aria-label="Show">
-              {(Object.keys(FILTERS) as Filter[]).map((f) => (
-                <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>{FILTERS[f]} {count(f)}</button>
-              ))}
-            </div>
-            <input type="search" aria-label="Search guests" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
-          </div>
-          <ul className="rows">
-            {shown.map((r) => (
-              <li key={r.id} className="guest">
-                <div className="guest-who">
-                  <strong>{r.name}</strong>
-                  <span className="soft">{[formatPhone(r.phone) || 'No phone number', r.guest?.group].filter(Boolean).join(', ')}</span>
-                </div>
-                <div className="guest-status">
-                  <Status row={r} />
-                  {r.rsvp?.dietary && <span className="soft">Food: {r.rsvp.dietary}</span>}
-                  {r.rsvp?.message && <q>{r.rsvp.message}</q>}
-                </div>
-                <div className="guest-actions">
-                  {r.guest && r.phone && !r.rsvp && (
-                    <a
-                      className="button small"
-                      href={smsLink(r.phone, inviteText(r, me.role === 'owner', settings.rsvpBy, link))}
-                      onClick={() => {
-                        if (!r.guest!.invitedAt) void plan.save('guests', [{ ...r.guest!, invitedAt: new Date().toISOString() }]);
-                      }}
-                    >
-                      {r.status === 'waiting' ? 'Text a reminder' : 'Text the invite'}
-                    </a>
-                  )}
-                  <button className="quiet" aria-label={`Edit ${r.name}`} onClick={() => setEditing(r)}>Edit</button>
-                </div>
-              </li>
+          <div className="tiles" role="group" aria-label="Show only">
+            {(Object.keys(FILTERS) as Filter[]).map((f) => (
+              <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(filter === f ? null : f)}>
+                <strong>{rows.filter((r) => r.status === f).length}</strong> {FILTERS[f]}
+              </button>
             ))}
-            {shown.length === 0 && <li className="soft">Nobody matches.</li>}
+          </div>
+          <input type="search" aria-label="Search guests" placeholder="Search by name or group" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <ul className="group">
+            {shown.map((r) => (
+              <Row
+                key={r.id}
+                title={r.name}
+                note={<Status row={r} />}
+                onOpen={() => setEditing(r)}
+                action={r.guest && r.phone && !r.rsvp && (
+                  <a
+                    className={r.status === 'waiting' ? 'button small plain' : 'button small'}
+                    href={smsLink(r.phone, inviteText(r, me.role === 'owner', settings.rsvpBy, `${location.origin}/`))}
+                    aria-label={r.status === 'waiting' ? `Text ${r.name} a reminder` : `Text ${r.name} the invitation`}
+                    onClick={() => {
+                      if (!r.guest!.invitedAt) void plan.save('guests', [{ ...r.guest!, invitedAt: new Date().toISOString() }]);
+                    }}
+                  >
+                    {r.status === 'waiting' ? 'Remind' : 'Invite'}
+                  </a>
+                )}
+              />
+            ))}
           </ul>
+          {shown.length === 0 && <p className="nothing">Nobody matches.</p>}
         </>
       )}
+      <div className="toolbar">
+        <button type="button" className="button plain" onClick={() => setPasting(true)}>Paste a list</button>
+        {rows.length > 0 && <button type="button" className="button plain" onClick={download}>Download a spreadsheet</button>}
+      </div>
 
-      {editing && <GuestForm key={editing === 'new' ? 'new' : editing.id} plan={plan} row={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
-      {pasting && <PasteForm plan={plan} onClose={() => setPasting(false)} />}
+      {editing && <GuestSheet plan={plan} row={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
+      {pasting && <PasteSheet plan={plan} onClose={() => setPasting(false)} />}
     </>
   );
 }
 
-function Status({ row }: { row: Row }) {
-  switch (row.status) {
-    case 'coming':
-      return <span className="good">Coming{row.rsvp?.guestName ? ` with ${row.rsvp.guestName}` : ''}</span>;
-    case 'not-coming':
-      return <span>Can’t come</span>;
-    case 'waiting':
-      return <span className="soft">Invited, no reply yet</span>;
-    case 'not-invited':
-      return <span className="soft">Not invited yet</span>;
+function Status({ row: { status, rsvp, phone } }: { row: GuestRow }) {
+  if (!rsvp) {
+    return (
+      <>
+        {status === 'waiting' ? 'Invited, no reply yet' : 'Not invited yet'}
+        {!phone && <span className="late">, no phone number</span>}
+      </>
+    );
   }
+  return (
+    <>
+      <span className={rsvp.attending ? 'good' : ''}>{rsvp.attending ? 'Coming' : 'Can’t come'}</span>
+      {rsvp.guestName && ` with ${rsvp.guestName}`}
+      {rsvp.dietary && `. Food: ${rsvp.dietary}`}
+      {rsvp.message && <q>{rsvp.message}</q>}
+    </>
+  );
 }
-
-const says = (a: { attending: boolean; guestName: string }) =>
-  a.attending ? `coming${a.guestName ? ` with ${a.guestName}` : ' alone'}` : 'can’t come';
 
 function Review({ reply: r, decide }: { reply: Rsvp; decide: (id: string, d: string) => void }) {
   if (r.status === 'pending') {
     return (
       <li>
         <p>
-          <strong>{r.name}</strong> says they are {says(r)}. {formatPhone(r.phone)} is not on your guest list.
-          {r.message && <q>{r.message}</q>}
-          {r.proposed && <span className="soft"> A second reply from this number came from another device: {r.proposed.name}, {says(r.proposed)}.</span>}
+          <strong>{r.name}</strong> is {says(r)}. {formatPhone(r.phone)} is not on your guest list.
+          {r.proposed && ` A second reply from this number came from another device: ${r.proposed.name}, ${says(r.proposed)}.`}
         </p>
+        {r.message && <q>{r.message}</q>}
         <div className="toolbar">
-          <button className="button small" onClick={() => decide(r.id, 'confirm')}>Approve</button>
-          <button className="button small plain" onClick={() => decide(r.id, 'decline')}>Decline</button>
+          <button type="button" className="button small" onClick={() => decide(r.id, 'confirm')}>Approve</button>
+          <button type="button" className="button small plain" onClick={() => decide(r.id, 'decline')}>Decline</button>
         </div>
       </li>
     );
@@ -151,136 +141,144 @@ function Review({ reply: r, decide }: { reply: Rsvp; decide: (id: string, d: str
       <p>
         <strong>{r.name}</strong> is down as {says(r)}. A new reply for {formatPhone(r.phone)} came from a different
         device: <strong>{r.proposed!.name}</strong>, {says(r.proposed!)}.
-        {r.proposed!.message && <q>{r.proposed!.message}</q>}
       </p>
+      {r.proposed!.message && <q>{r.proposed!.message}</q>}
       <div className="toolbar">
-        <button className="button small" onClick={() => decide(r.id, 'accept-change')}>Use the new reply</button>
-        <button className="button small plain" onClick={() => decide(r.id, 'dismiss-change')}>Keep the first one</button>
+        <button type="button" className="button small" onClick={() => decide(r.id, 'accept-change')}>Use the new reply</button>
+        <button type="button" className="button small plain" onClick={() => decide(r.id, 'dismiss-change')}>Keep the first one</button>
       </div>
     </li>
   );
 }
 
-function GuestForm({ plan, row, onClose }: { plan: Plan; row: Row | null; onClose: () => void }) {
-  const reply = row?.rsvp;
-  const [answer, setAnswer] = useState(reply ? (reply.attending ? 'yes' : 'no') : 'none');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+const ANSWERS = { none: 'No reply', yes: 'Coming', no: 'Can’t come' } as const;
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const get = (k: string) => String(new FormData(form).get(k) ?? '').trim();
-    const form = e.currentTarget;
+function GuestSheet({ plan, row, onClose }: { plan: Plan; row: GuestRow | null; onClose: () => void }) {
+  const { guest: old, rsvp: reply } = row ?? {};
+  const [answer, setAnswer] = useState<keyof typeof ANSWERS>(reply ? (reply.attending ? 'yes' : 'no') : 'none');
+  // Someone who replied without being on the list has no guest record to hold these.
+  const listed = !row || !!old;
+
+  async function save(d: FormData, id: string) {
     const guest: Guest = {
-      id: row?.guest?.id ?? newId(),
-      name: get('name'), phone: get('phone'), group: get('group'),
-      notes: row?.guest?.notes ?? '', invitedAt: row?.guest?.invitedAt ?? '',
+      id: old?.id ?? id,
+      name: textIn(d, 'name'), phone: textIn(d, 'phone'), group: textIn(d, 'group'),
+      notes: old?.notes ?? '',
+      invitedAt: answer !== 'none' ? old?.invitedAt ?? '' : d.has('invited') ? old?.invitedAt || new Date().toISOString() : '',
     };
-    setBusy(true);
-    try {
-      if (!row || row.guest) await call('plan/guests', 'POST', { save: [guest] });
-      if (answer !== 'none') {
-        await call('plan/rsvps', 'PUT', {
-          id: reply?.id ?? guest.id, name: guest.name, phone: guest.phone,
-          attending: answer === 'yes',
-          guestName: answer === 'yes' ? get('guestName') : '',
-          dietary: answer === 'yes' ? get('dietary') : '',
-          message: reply?.message ?? '',
-        });
-      } else if (reply) {
-        await call('plan/rsvps', 'POST', { id: reply.id, decision: 'delete' });
-      }
-      await plan.act(async () => {});
-      onClose();
-    } catch (err) {
-      setError((err as Error).message);
-      setBusy(false);
+    if (listed) await call('plan/guests', 'POST', { save: [guest] });
+    if (answer !== 'none') {
+      const coming = answer === 'yes';
+      await call('plan/rsvps', 'PUT', {
+        id: reply?.id ?? guest.id, name: guest.name, phone: guest.phone, attending: coming,
+        guestName: coming ? textIn(d, 'guestName') : '',
+        dietary: coming ? textIn(d, 'dietary') : '',
+        message: reply?.message ?? '',
+      });
+    } else if (reply) {
+      await call('plan/rsvps', 'POST', { id: reply.id, decision: 'delete' });
     }
+    await plan.act(async () => {});
   }
 
   async function remove() {
-    const ok = await plan.act(async () => {
-      if (reply) await call('plan/rsvps', 'POST', { id: reply.id, decision: 'delete' });
-      if (row?.guest) await call('plan/guests', 'POST', { remove: [row.guest.id] });
-    });
-    if (ok) onClose();
+    if (reply) await call('plan/rsvps', 'POST', { id: reply.id, decision: 'delete' });
+    if (old) await call('plan/guests', 'POST', { remove: [old.id] });
+    await plan.act(async () => {});
   }
 
   return (
-    <Dialog title={row ? row.name : 'Add a guest'} onClose={onClose}>
-      <form onSubmit={submit}>
-        <Field label="Name">{(id) => <input id={id} name="name" defaultValue={row?.name} maxLength={80} required />}</Field>
-        <Field label="Cell phone" hint="This is how their reply is matched to them.">
-          {(id) => <input id={id} name="phone" type="tel" defaultValue={formatPhone(row?.phone ?? '')} />}
-        </Field>
-        {(!row || row.guest) && (
-          <Field label="Group" hint="Family, church, work. Anything that helps you find them.">
-            {(id) => <input id={id} name="group" defaultValue={row?.guest?.group} maxLength={40} />}
-          </Field>
-        )}
-        <Field label="Their reply" hint="Fill this in yourself if they told you in person or by phone.">
-          {(id) => (
-            <select id={id} value={answer} onChange={(e) => setAnswer(e.target.value)}>
-              <option value="none">No reply yet</option>
-              <option value="yes">Coming</option>
-              <option value="no">Can’t come</option>
-            </select>
-          )}
-        </Field>
-        {answer === 'yes' && (
-          <>
-            <Field label="Bringing">{(id) => <input id={id} name="guestName" defaultValue={reply?.guestName} maxLength={80} placeholder="One guest, first and last name" />}</Field>
-            <Field label="Food allergies or needs">{(id) => <input id={id} name="dietary" defaultValue={reply?.dietary} maxLength={300} />}</Field>
-          </>
-        )}
-        {error && <p className="error" role="alert">{error}</p>}
+    <EditSheet title={row ? row.name : 'Add a guest'} onClose={onClose} onSave={save} onRemove={row ? remove : undefined}>
+      {row?.phone && (
         <div className="toolbar">
-          <button className="button" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
-          {row && <RemoveButton what={row.name} onRemove={() => void remove()} />}
+          <a className="button small plain" href={`tel:${dialNumber(row.phone)}`}>Call</a>
+          <a className="button small plain" href={`sms:${dialNumber(row.phone)}`}>Text</a>
         </div>
-      </form>
-    </Dialog>
+      )}
+      {reply?.message && <q>{reply.message}</q>}
+      <Field label="Name">{(id) => <input id={id} name="name" autoComplete="off" defaultValue={row?.name} maxLength={80} required />}</Field>
+      <Field label="Cell phone" hint="This is how their reply is matched to them.">
+        {(id) => <input id={id} name="phone" type="tel" autoComplete="off" maxLength={40} defaultValue={formatPhone(row?.phone ?? '')} />}
+      </Field>
+      <fieldset className="field">
+        <legend>Their reply</legend>
+        <div className="choices">
+          {(Object.keys(ANSWERS) as (keyof typeof ANSWERS)[]).filter((a) => listed || a !== 'none').map((a) => (
+            <label key={a}>
+              <input type="radio" name="answer" checked={answer === a} onChange={() => setAnswer(a)} />
+              <span>{ANSWERS[a]}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {answer === 'yes' && (
+        <>
+          <Field label="Bringing">{(id) => <input id={id} name="guestName" autoComplete="off" defaultValue={reply?.guestName} maxLength={80} placeholder="One guest, first and last name" />}</Field>
+          <Field label="Food allergies or needs">{(id) => <input id={id} name="dietary" autoComplete="off" defaultValue={reply?.dietary} maxLength={300} />}</Field>
+        </>
+      )}
+      {answer === 'none' && listed && (
+        <label className="check">
+          <input type="checkbox" name="invited" defaultChecked={!!old?.invitedAt} />
+          <span>The invitation was sent</span>
+        </label>
+      )}
+      {listed && (
+        <Field label="Group" hint="Family, church, work. Anything that helps you find them.">
+          {(id) => <input id={id} name="group" autoComplete="off" defaultValue={old?.group} maxLength={40} />}
+        </Field>
+      )}
+    </EditSheet>
   );
 }
 
-function PasteForm({ plan, onClose }: { plan: Plan; onClose: () => void }) {
+function PasteSheet({ plan, onClose }: { plan: Plan; onClose: () => void }) {
   const [text, setText] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const known = new Set(plan.state.guests.map((g) => g.phone).filter(Boolean));
   const found = parseGuests(text).filter((g, i, all) =>
     !g.phone || (!known.has(g.phone) && all.findIndex((o) => o.phone === g.phone) === i));
   const missing = found.filter((g) => !g.phone).length;
 
-  async function add() {
+  async function add(close: () => void) {
+    setBusy(true);
     try {
       const guests = found.map((g): Guest => ({ ...g, id: newId(), group: '', notes: '', invitedAt: '' }));
       for (let i = 0; i < guests.length; i += 100) {
         await call('plan/guests', 'POST', { save: guests.slice(i, i + 100) });
       }
       await plan.act(async () => {});
-      onClose();
+      close();
     } catch (err) {
       setError((err as Error).message);
+      setBusy(false);
     }
   }
 
   return (
-    <Dialog title="Paste a list" onClose={onClose}>
-      <Field label="One person per line, with their phone number">
-        {(id) => (
-          <textarea id={id} rows={9} value={text} onChange={(e) => setText(e.target.value)} placeholder={'Jordan Rivera, 856-555-0143\nSam Taylor 609 555 0178'} />
-        )}
-      </Field>
-      {found.length > 0 && (
-        <p className="soft">
-          Found {plural(found.length, 'new guest')}
-          {missing > 0 && `, ${missing} without a phone number I could read`}.
-        </p>
+    <Sheet title="Paste a list" typing onClose={onClose}>
+      {(close) => (
+        <>
+          <Field label="One person per line, with their phone number">
+            {(id) => (
+              <textarea id={id} rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder={'Jordan Rivera, 856-555-0143\nSam Taylor 609 555 0178'} />
+            )}
+          </Field>
+          {found.length > 0 && (
+            <p className="soft">
+              Found {plural(found.length, 'new guest')}
+              {missing > 0 && `, ${missing} without a phone number I could read`}.
+            </p>
+          )}
+          {error && <p className="error" role="alert">{error}</p>}
+          <div className="sheet-foot">
+            <button type="button" className="button" disabled={!found.length || busy} onClick={() => void add(close)}>
+              {busy ? 'Adding…' : found.length ? `Add ${plural(found.length, 'guest')}` : 'Add guests'}
+            </button>
+          </div>
+        </>
       )}
-      {error && <p className="error" role="alert">{error}</p>}
-      <button className="button" disabled={!found.length} onClick={() => void add()}>
-        {found.length ? `Add ${plural(found.length, 'guest')}` : 'Add guests'}
-      </button>
-    </Dialog>
+    </Sheet>
   );
 }

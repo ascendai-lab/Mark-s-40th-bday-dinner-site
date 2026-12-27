@@ -9,8 +9,8 @@ const task = (id: string, due: string, title: string, notes = ''): Task => ({
 });
 
 const tasks: Task[] = [
-  task('t-hall', '2026-12-30', 'Get the hall details in writing', 'The hall is reserved. Ask for: capacity, measurements, when you can get in to set up, when you must be out, and how to give the $200 donation.'),
-  task('t-measure', '2027-01-03', 'Measure the hall and take photos', 'Width, length, ceiling height, doors, outlets, kitchen. Then update the room size on the Hall page.'),
+  task('t-hall', '2026-12-30', 'Get the hall details in writing', 'The hall is reserved and holds 99. Ask when you can get in to set up, when you must be out, and how to give the $200 donation.'),
+  task('t-measure', '2027-01-03', 'Visit the hall and take photos', 'See where the tables will go, and find the doors, outlets and kitchen.'),
   task('t-inventory', '2027-01-03', 'Ask what the hall includes', 'Tables, chairs, kitchen use, trash removal, parking, heat, wheelchair access.'),
   task('t-list', '2027-01-04', 'Finish the guest list with phone numbers'),
   task('t-send', '2027-01-06', 'Text the invitation to everyone', 'Three weeks before the reply date.'),
@@ -68,7 +68,7 @@ const shopping: ShoppingItem[] = [
   buy('s-napkins', 'Tableware', 'Napkins', 3, 0, 'napkins', 15),
   buy('s-trays', 'Tableware', 'Foil trays and warmers', 0, 8, 'trays', 15),
   buy('s-prizes', 'Other', 'Prizes for the game winners (no amount set)', 0, 1, 'set', 0),
-  buy('s-spare', 'Other', 'Not assigned yet', 0, 1, 'amount', 40),
+  buy('s-spare', 'Other', 'Not assigned yet', 0, 0, '', 40),
   buy('s-bags', 'Other', 'Heavy trash bags', 0, 20, 'bags', 10),
 ];
 
@@ -102,24 +102,13 @@ const timeline: TimelineItem[] = [
   at('d-clean', '20:30', 'Clean up'),
 ];
 
-const put = (
-  id: string, kind: Piece['kind'], label: string, x: number, z: number, seats = 0, turn = 0,
-): Piece => ({ id, kind, label, x, z, seats, turn });
+const table = (id: string, kind: Piece['kind'], label: string, seats: number): Piece => ({
+  id, kind, label, seats, x: 0, z: 0, turn: 0,
+});
 
 const pieces: Piece[] = [
-  put('p-head', 'head', 'Head table', 0, -23, 6),
-  put('p-back', 'backdrop', 'Backdrop', 0, -28.4),
-  ...[-12, 0, 12].flatMap((x, col) =>
-    [-11, 0, 11].map((z, row) =>
-      put(`p-r${row * 3 + col + 1}`, 'round', `Table ${row * 3 + col + 1}`, x, z, 8),
-    ),
-  ),
-  put('p-buffet', 'buffet', 'Buffet', -9, 25.5),
-  put('p-cake', 'cake', 'Cake', 14, -22),
-  put('p-gifts', 'gifts', 'Gifts', 13.5, 26),
-  put('p-podium', 'podium', 'Podium', -9, -22),
-  put('p-door', 'door', 'Entrance', 5, 29.9, 0, 180),
-  put('p-kitchen', 'kitchen', 'Kitchen', -19.9, 20, 0, 90),
+  table('p-head', 'head', 'Head table', 6),
+  ...Array.from({ length: 9 }, (_, i) => table(`p-r${i + 1}`, 'round', `Table ${i + 1}`, 8)),
 ];
 
 export const STARTER = { tasks, shopping, menu, timeline, pieces } satisfies Partial<PlanState>;
