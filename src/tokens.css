@@ -1,0 +1,60 @@
+@import '@fontsource-variable/libre-caslon-condensed/wght.css';
+@import '@fontsource-variable/libre-caslon-condensed/wght-italic.css';
+@import '@fontsource-variable/hanken-grotesk/wght.css';
+
+:root {
+  --velvet: #12382c;
+  --velvet-deep: #0a241c;
+  --velvet-lift: #1d4a39;
+  --velvet-line: #3a6654;
+  --paper: #e9eee4;
+  --paper-bright: #f7f9f4;
+  --paper-line: #c3cfc0;
+  --ink: #0f211a;
+  --ink-soft: #465a50;
+  --flame: #ffc66b;
+  --flame-deep: #e88b2e;
+  --alert: #a3341c;
+  --alert-soft: #f6ddd2;
+  --good: #1d6b48;
+
+  --display: 'Libre Caslon Condensed Variable', 'Big Caslon', Georgia, serif;
+  --body: 'Hanken Grotesk Variable', 'Avenir Next', 'Segoe UI', sans-serif;
+
+  --radius: 4px;
+  --focus: 0 0 0 2px var(--paper-bright), 0 0 0 5px var(--flame-deep);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--body);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p, dl, dd, ul, ol, fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+ul, ol { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-underline-offset: 0.2em; }
+
+:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+[hidden] { display: none !important; }

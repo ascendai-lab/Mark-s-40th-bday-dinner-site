@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Mark is turning forty</title>
+    <meta name="description" content="Join Mark for a birthday dinner on Saturday, February 27, 2027 at 5:00 PM in Vineland, New Jersey." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0a241c" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Mark is turning forty" />
+    <meta property="og:description" content="Birthday dinner, Saturday, February 27 at 5:00 PM. Please reply by January 27." />
+    <meta property="og:image" content="%SITE_URL%/preview.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Mark is turning forty, over a row of forty lit candles" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script type="module" src="/src/invite/main.ts"></script>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <div class="stand">
+          <p class="numeral" aria-hidden="true">40</p>
+          <img class="portrait" id="portrait" src="/mark.webp" width="1140" height="1482" fetchpriority="high" alt="Mark, smiling, in a light blue jacket and white shirt" />
+        </div>
+        <div class="hero-words">
+          <h1>Mark is turning forty</h1>
+          <p class="invite-line">Please join me for a birthday dinner on Saturday, February 27, 2027 at five o’clock.</p>
+          <a class="button" href="#reply" id="hero-button">RSVP</a>
+        </div>
+        <div class="candles" id="candles" aria-hidden="true"></div>
+      </header>
+
+      <section class="details" aria-labelledby="details-title">
+        <h2 id="details-title">The evening</h2>
+        <dl>
+          <div>
+            <dt>When</dt>
+            <dd>
+              <strong>Saturday, February 27, 2027</strong>
+              <span>5:00 in the evening</span>
+              <a href="/dinner.ics">Add to my calendar</a>
+            </dd>
+          </div>
+          <div>
+            <dt>Where</dt>
+            <dd>
+              <strong>Vineland Fire Department, Station 3</strong>
+              <span>185 West Forest Grove Road<br />Vineland, New Jersey 08360</span>
+              <a class="directions" target="_blank" rel="noreferrer">Get directions</a>
+            </dd>
+          </div>
+          <div>
+            <dt>Dress</dt>
+            <dd>
+              <strong>Formal attire</strong>
+              <span>Suits, dresses, and your best shoes.</span>
+            </dd>
+          </div>
+          <div>
+            <dt>Your invitation</dt>
+            <dd>
+              <strong>You and one guest</strong>
+              <span>Please send me both names so I can save your seats.</span>
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="reply" id="reply" aria-labelledby="reply-title">
+        <div class="reply-head">
+          <h2 id="reply-title">Will you be there?</h2>
+          <p id="reply-by">Please reply by January 27.</p>
+        </div>
+
+        <form id="reply-form" novalidate>
+          <fieldset class="choice">
+            <legend class="visually-hidden">Will you be there?</legend>
+            <label><input type="radio" name="attending" value="yes" /><span>Yes, I’ll be there</span></label>
+            <label><input type="radio" name="attending" value="no" /><span>I can’t make it</span></label>
+          </fieldset>
+
+          <div id="rest" hidden>
+          <fieldset class="seats" id="coming">
+            <legend>How many seats?</legend>
+            <div class="choice">
+              <label><input type="radio" name="seats" value="1" checked /><span>Just me</span></label>
+              <label><input type="radio" name="seats" value="2" /><span>Me and a guest</span></label>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label for="name">Your first and last name</label>
+            <input id="name" name="name" autocomplete="name" maxlength="80" required />
+          </div>
+          <div class="field" id="guest-field" hidden>
+            <label for="guestName">Your guest’s first and last name</label>
+            <input id="guestName" name="guestName" autocomplete="off" maxlength="80" />
+          </div>
+          <div class="field">
+            <label for="phone">Your cell phone number</label>
+            <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="40" aria-describedby="phone-help" required />
+            <p class="help" id="phone-help">Use the number I texted, so I can match you to the guest list.</p>
+          </div>
+          <div class="field" id="dietary-field">
+            <label for="dietary">Any food allergies? <span class="optional">Optional</span></label>
+            <input id="dietary" name="dietary" autocomplete="off" maxlength="300" />
+          </div>
+          <div class="field">
+            <label for="message">A note to me <span class="optional">Optional</span></label>
+            <textarea id="message" name="message" rows="3" maxlength="500"></textarea>
+          </div>
+          <div class="trap" aria-hidden="true">
+            <label for="website">Website</label>
+            <input id="website" name="website" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <p class="error" id="error" role="alert" hidden></p>
+          <button class="button" type="submit" id="send">Send my reply</button>
+          </div>
+        </form>
+
+        <div class="thanks" id="thanks" tabindex="-1" hidden>
+          <h3 id="thanks-title"></h3>
+          <p id="thanks-body"></p>
+          <div class="ticket" id="ticket">
+            <p class="ticket-names" id="ticket-names"></p>
+            <dl>
+              <div><dt>Date</dt><dd>Saturday, February 27</dd></div>
+              <div><dt>Time</dt><dd>5:00 PM</dd></div>
+              <div><dt>Seats</dt><dd id="ticket-seats"></dd></div>
+              <div><dt>Place</dt><dd>Vineland Fire Department, Station 3</dd></div>
+            </dl>
+            <div class="ticket-links">
+              <a href="/dinner.ics">Add to my calendar</a>
+              <a class="directions" target="_blank" rel="noreferrer">Get directions</a>
+            </div>
+          </div>
+          <button class="text-button" type="button" id="change">Change my reply</button>
+        </div>
+      </section>
+    </main>
+    <div class="bar" id="bar" hidden>
+      <p><strong>Sat, Feb 27</strong> at 5:00 PM</p>
+      <a class="button" href="#reply">RSVP</a>
+    </div>
+    <noscript>Please turn on JavaScript to reply, or text Mark directly.</noscript>
+  </body>
+</html>
