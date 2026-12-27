@@ -143,7 +143,7 @@ h1 span { position: absolute; white-space: nowrap; line-height: 1; }
   margin: 0 -5vw;
   padding: 0.09em 11vw 0.11em;
   rotate: -3deg;
-  font-size: min(12.6vw, 150px);
+  font-size: min(9.7vw, 138px);
   line-height: 1.12;
   white-space: nowrap;
 }
@@ -237,7 +237,7 @@ noscript { display: block; padding: 1.25rem; }
 
 @media (min-width: 47.5rem) {
   .poster { --u: max(3.2px, min(0.7vw, 0.558svh)); }
-  .more { grid-template-columns: repeat(3, 1fr); padding-inline: 4vw; }
+  .more { grid-template-columns: repeat(2, 1fr); padding-inline: 4vw; }
   .welcome { padding-inline: 4vw; }
   .more h2 { font-size: clamp(1.9rem, 3vw, 2.9rem); }
   .bar { display: none; }

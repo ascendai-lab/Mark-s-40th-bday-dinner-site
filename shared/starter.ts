@@ -67,7 +67,8 @@ const shopping: ShoppingItem[] = [
   buy('s-glasses', 'Tableware', 'Glasses', 1.5, 0, 'glasses', 25),
   buy('s-napkins', 'Tableware', 'Napkins', 3, 0, 'napkins', 15),
   buy('s-trays', 'Tableware', 'Foil trays and warmers', 0, 8, 'trays', 15),
-  buy('s-prizes', 'Other', 'Prizes for the game winners', 0, 4, 'prizes', 40),
+  buy('s-prizes', 'Other', 'Prizes for the game winners (no amount set)', 0, 1, 'set', 0),
+  buy('s-spare', 'Other', 'Not assigned yet', 0, 1, 'amount', 40),
   buy('s-bags', 'Other', 'Heavy trash bags', 0, 20, 'bags', 10),
 ];
 
